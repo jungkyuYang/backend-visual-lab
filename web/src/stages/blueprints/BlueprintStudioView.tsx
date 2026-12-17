@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   Building2,
+  Check,
   CheckCircle2,
+  Copy,
+  Cpu,
   CreditCard,
   Database,
   Gamepad2,
   Layers,
+  Rocket,
+  Server,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Terminal,
   TrendingUp,
 } from 'lucide-react';
 
@@ -19,8 +26,16 @@ import {
   type BlueprintEdgeItem,
   type BlueprintNodeItem,
 } from '../../components/visuals/BlueprintTopologySvg';
+import { DevopsPipelineSvg, type DevopsStageItem } from '../../components/visuals/DevopsPipelineSvg';
+import {
+  ErdModelSvg,
+  type ErdRelationItem,
+  type ErdTableItem,
+} from '../../components/visuals/ErdModelSvg';
+import { ScaleUpOutModelSvg } from '../../components/visuals/ScaleUpOutModelSvg';
 
 type DomainId = 'ecommerce' | 'payment' | 'minigame' | 'toss-scale';
+type WorkbenchTab = 'risks' | 'db-sql' | 'stack-scale' | 'devops';
 
 interface RequirementOption {
   id: string;
@@ -82,6 +97,64 @@ interface ArchitectureDecisionDelta {
   relatedStageId: number;
 }
 
+interface SqlQueryExample {
+  id: string;
+  kind: 'DDL' | 'TX' | 'QUERY' | 'OPS';
+  title: string;
+  purpose: string;
+  sql: string;
+  kidExplanation: string;
+  antiPatternWarning: string;
+}
+
+interface TechStackChoice {
+  category: string;
+  recommended: string;
+  alternatives: string;
+  selectionCriteria: string;
+  avoidMistake: string;
+}
+
+interface BottleneckRecipe {
+  symptom: string;
+  wrongReaction: string;
+  rightPrescription: string;
+  strategy: 'Scale-Up' | 'Scale-Out' | 'DB/Cache' | 'Async/Isolate';
+}
+
+interface DomainEngineeringPack {
+  erdTables: ErdTableItem[];
+  erdRelations: ErdRelationItem[];
+  sqlExamples: SqlQueryExample[];
+  techStack: TechStackChoice[];
+  scalingPlaybook: {
+    scaleUpSummary: string;
+    scaleOutSummary: string;
+    domainScaleStrategy: string;
+    dbScalingOrder: string[];
+    bottleneckRecipes: BottleneckRecipe[];
+  };
+  devopsPlaybook: {
+    zeroInfraHeadline: string;
+    zeroInfraSteps: Array<{
+      level: string;
+      title: string;
+      stack: string;
+      why: string;
+    }>;
+    cicdPipeline: DevopsStageItem[];
+    environmentStrategy: string;
+    zeroDowntimeDbRule: string;
+    monitoringMetrics: Array<{
+      metric: string;
+      threshold: string;
+      whyItMatters: string;
+    }>;
+    backupAndRollback: string;
+    domainSpecialRule: string;
+  };
+}
+
 interface BlueprintEvaluation {
   domain: {
     id: DomainId;
@@ -106,6 +179,7 @@ interface BlueprintEvaluation {
   edges: BlueprintEdgeItem[];
   decisions: ArchitectureDecisionDelta[];
   risks: EvaluatedRisk[];
+  engineering: DomainEngineeringPack;
 }
 
 interface BlueprintStudioViewProps {
@@ -131,6 +205,8 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
   const [enabledReqs, setEnabledReqs] = useState<string[]>(['pg_payment']);
   const [evaluation, setEvaluation] = useState<BlueprintEvaluation | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [activeWorkbench, setActiveWorkbench] = useState<WorkbenchTab>('risks');
+  const [copiedSqlId, setCopiedSqlId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -208,6 +284,16 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
     );
   };
 
+  const handleCopySql = async (id: string, sql: string) => {
+    try {
+      await navigator.clipboard.writeText(sql);
+      setCopiedSqlId(id);
+      window.setTimeout(() => setCopiedSqlId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {
+      // Clipboard may be unavailable in non-HTTPS contexts
+    }
+  };
+
   const selectedNode =
     evaluation?.nodes.find((n) => n.id === selectedNodeId) ??
     evaluation?.nodes.find((n) => n.active && n.zone === 'app') ??
@@ -219,14 +305,12 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
       {/* Hero */}
       <header className="stage-hero">
         <span className="stage-eyebrow">
-          <Sparkles size={13} /> REAL-WORLD SYSTEM DESIGN · 요구사항 기반 실전 아키텍처 설계
+          <Sparkles size={13} /> REAL-WORLD SYSTEM DESIGN · 요구사항 → 아키텍처 → DB/SQL → 스택·확장 → DevOps
         </span>
         <h2>&ldquo;나 쇼핑몰 / 결제 / 게임 / 토스급 서비스 만들고 싶어!&rdquo;</h2>
         <p>
-          누군가 갑자기 서비스를 만들어 달라고 했을 때, 시니어 백엔드 개발자는 바로 코드를 짜지
-          않습니다. <strong>요구사항을 먼저 쪼개고</strong>, 요구사항이 하나씩 붙을 때마다
-          <strong> 설계·DB·방어막·확장성이 어떻게 달라지는지</strong>를 결정합니다. 아래 4가지
-          실전 사례에서 요구사항을 직접 켜고 끄며 아키텍처가 변하는 모습을 확인해보세요.
+          실무 백엔드 설계는 코드보다 <strong>요구사항 정의 → 아키텍처 → DB/SQL → 스택·Scale-Up/Out → 맨땅 DevOps 운영 구축</strong>까지
+          하나의 흐름으로 이어집니다. 아래 4가지 실전 사례에서 요구사항을 켜고 끄며 설계 전체를 직접 탐험해보세요.
         </p>
       </header>
 
@@ -242,7 +326,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
         <div className="section-head">
           <div>
             <div className="section-step">CASE SELECT · 만들고 싶은 서비스 고르기</div>
-            <h3 className="section-title">도메인이 다르면 백엔드 아키텍처의 뼈대부터 달라집니다</h3>
+            <h3 className="section-title">도메인이 다르면 아키텍처·DB·스택·DevOps까지 전부 달라집니다</h3>
           </div>
         </div>
 
@@ -369,10 +453,14 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
               <div className="bp-node-inspector">
                 <div>
                   <div className="bp-node-inspector-eyebrow">
-                    선택한 컴포넌트 · {selectedNode.active ? '✅ 현재 설계에 포함됨' : '⏸️ 현재 요구사항에선 생략됨 (오버엔지니어링 방지)'}
+                    선택한 컴포넌트 ·{' '}
+                    {selectedNode.active
+                      ? '✅ 현재 설계에 포함됨'
+                      : '⏸️ 현재 요구사항에선 생략됨 (오버엔지니어링 방지)'}
                   </div>
                   <div className="bp-node-inspector-title">
-                    {selectedNode.title} <span className="bp-node-sub">({selectedNode.subtitle})</span>
+                    {selectedNode.title}{' '}
+                    <span className="bp-node-sub">({selectedNode.subtitle})</span>
                   </div>
                   <p className="bp-node-inspector-desc">
                     <strong>초등학생 비유:</strong> {selectedNode.metaphor}
@@ -417,7 +505,9 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
               <div className="bp-mvp-callout">
                 <CheckCircle2 size={18} color="#059669" />
                 <div>
-                  <strong>MVP 황금률: &ldquo;아직 일어나지 않은 트래픽 때문에 미리 복잡하게 만들지 마세요!&rdquo;</strong>
+                  <strong>
+                    MVP 황금률: &ldquo;아직 일어나지 않은 트래픽 때문에 미리 복잡하게 만들지 마세요!&rdquo;
+                  </strong>
                   <p>
                     지금처럼 요구사항이 단순할 땐 <code>클라이언트 → API 서버 → DB</code> 3개
                     박스로 출시하는 것이 가장 빠르고 유지보수하기 좋습니다. 위 토글을 하나씩 켜면
@@ -458,137 +548,372 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             )}
           </section>
 
-          {/* STEP 3: Watch-Out Traps vs Must-Handle Defenses */}
+          {/* STEP 3: 4-Tab Full-Spectrum Engineering Workbench */}
           <section className="section-card">
             <div className="section-head">
               <div>
                 <div className="section-step">
-                  STEP 3 · 절대 조심해야 할 치명적 함정 &amp; 반드시 처리해야 할 방어책
+                  STEP 3 · 실전 풀스펙 설계 워크벤치 (함정·DB/SQL·스택/확장·DevOps)
                 </div>
                 <h3 className="section-title">
-                  이 서비스에서 초보자가 제일 많이 터뜨리는 사고 4가지와 해결법
+                  {evaluation.domain.title} — 실제 개발부터 맨땅 배포까지 필요한 모든 설계서
                 </h3>
                 <p className="section-desc">
-                  각 카드의 오른쪽 버튼을 누르면 실제 서버·SQLite에서 그 장애를 직접 재현하고
-                  고치는 실습 단계로 바로 이동합니다.
+                  아래 4개 탭을 눌러 <strong>치명적 함정 방어</strong>,{' '}
+                  <strong>ERD 모델링 &amp; 실전 SQL</strong>,{' '}
+                  <strong>스택 선정 &amp; Scale-Up/Out</strong>,{' '}
+                  <strong>운영 환경 제로(0)부터 DevOps 구축</strong>까지 한 번에 확인하세요.
                 </p>
               </div>
             </div>
 
-            <div className="bp-risk-list">
-              {evaluation.risks.map((risk) => (
-                <div
-                  key={risk.id}
-                  className={`bp-risk-card ${risk.amplified ? 'amplified' : ''}`}
-                >
-                  <div className="bp-risk-col trap">
-                    <div className="bp-risk-badge-row">
-                      <span className="bp-severity-badge">
-                        <AlertTriangle size={12} />{' '}
-                        {risk.severity === 'critical' ? '치명적 사고 (CRITICAL)' : '주요 함정 (HIGH)'}
-                      </span>
-                      {risk.amplified && (
-                        <span className="bp-amplified-badge">🔥 현재 요구사항에서 즉시 발생</span>
-                      )}
-                    </div>
-                    <h4>{risk.trapTitle}</h4>
-                    <p>{risk.whatGoesWrong}</p>
-                  </div>
+            <div className="bp-workbench-tabs" role="tablist" aria-label="실전 설계 워크벤치 탭">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeWorkbench === 'risks'}
+                className={`bp-wb-tab ${activeWorkbench === 'risks' ? 'active' : ''}`}
+                onClick={() => setActiveWorkbench('risks')}
+              >
+                <ShieldCheck size={15} />
+                <span>함정 &amp; 방어책</span>
+                <span className="bp-wb-pill">{evaluation.risks.length} Traps</span>
+              </button>
 
-                  <div className="bp-risk-col defense">
-                    <div className="bp-risk-badge-row">
-                      <span className="bp-defense-badge">
-                        <ShieldCheck size={12} /> 반드시 처리할 것 (MUST HANDLE)
-                      </span>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeWorkbench === 'db-sql'}
+                className={`bp-wb-tab ${activeWorkbench === 'db-sql' ? 'active' : ''}`}
+                onClick={() => setActiveWorkbench('db-sql')}
+              >
+                <Database size={15} />
+                <span>DB 설계(ERD) &amp; 실전 SQL</span>
+                <span className="bp-wb-pill">ERD + {evaluation.engineering.sqlExamples.length} SQL</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeWorkbench === 'stack-scale'}
+                className={`bp-wb-tab ${activeWorkbench === 'stack-scale' ? 'active' : ''}`}
+                onClick={() => setActiveWorkbench('stack-scale')}
+              >
+                <Cpu size={15} />
+                <span>스택 선정 &amp; Scale-Up/Out</span>
+                <span className="bp-wb-pill">Stack · Scale</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeWorkbench === 'devops'}
+                className={`bp-wb-tab ${activeWorkbench === 'devops' ? 'active' : ''}`}
+                onClick={() => setActiveWorkbench('devops')}
+              >
+                <Rocket size={15} />
+                <span>DevOps &amp; 맨땅 운영 구축</span>
+                <span className="bp-wb-pill">Zero → Prod</span>
+              </button>
+            </div>
+
+            {/* TAB 1: Traps & Defenses */}
+            {activeWorkbench === 'risks' && (
+              <div className="bp-wb-panel">
+                <div className="bp-risk-list">
+                  {evaluation.risks.map((risk) => (
+                    <div
+                      key={risk.id}
+                      className={`bp-risk-card ${risk.amplified ? 'amplified' : ''}`}
+                    >
+                      <div className="bp-risk-col trap">
+                        <div className="bp-risk-badge-row">
+                          <span className="bp-severity-badge">
+                            <AlertTriangle size={12} />{' '}
+                            {risk.severity === 'critical'
+                              ? '치명적 사고 (CRITICAL)'
+                              : '주요 함정 (HIGH)'}
+                          </span>
+                          {risk.amplified && (
+                            <span className="bp-amplified-badge">🔥 현재 요구사항에서 즉시 발생</span>
+                          )}
+                        </div>
+                        <h4>{risk.trapTitle}</h4>
+                        <p>{risk.whatGoesWrong}</p>
+                      </div>
+
+                      <div className="bp-risk-col defense">
+                        <div className="bp-risk-badge-row">
+                          <span className="bp-defense-badge">
+                            <ShieldCheck size={12} /> 반드시 처리할 것 (MUST HANDLE)
+                          </span>
+                        </div>
+                        <h4>{risk.mustHandleTitle}</h4>
+                        <p>{risk.mustHandleDetail}</p>
+                        <div style={{ marginTop: '10px' }}>
+                          <button
+                            type="button"
+                            className="btn sm primary"
+                            onClick={() => onSelectStage(risk.relatedStageId)}
+                          >
+                            {risk.relatedStageLabel} <ArrowRight size={12} />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <h4>{risk.mustHandleTitle}</h4>
-                    <p>{risk.mustHandleDetail}</p>
-                    <div style={{ marginTop: '10px' }}>
-                      <button
-                        type="button"
-                        className="btn sm primary"
-                        onClick={() => onSelectStage(risk.relatedStageId)}
-                      >
-                        {risk.relatedStageLabel} <ArrowRight size={12} />
-                      </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: DB ERD & Real SQL */}
+            {activeWorkbench === 'db-sql' && (
+              <div className="bp-wb-panel">
+                <ErdModelSvg
+                  tables={evaluation.engineering.erdTables}
+                  relations={evaluation.engineering.erdRelations}
+                  domainTitle={evaluation.domain.title}
+                />
+
+                <h4 className="bp-subhead" style={{ marginTop: '18px' }}>
+                  <Database size={15} /> 핵심 테이블 설계 이유 (왜 이렇게 나눴는가?)
+                </h4>
+                <div className="bp-schema-grid">
+                  {evaluation.domain.schemas.map((schema) => (
+                    <div key={schema.tableName} className="bp-schema-card">
+                      <div className="bp-schema-name">{schema.tableName}</div>
+                      <div className="bp-schema-purpose">{schema.purpose}</div>
+                      <ul className="bp-schema-cols">
+                        {schema.columns.map((col) => (
+                          <li key={col}>
+                            <code>{col}</code>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="bp-schema-note">
+                        <strong>💡 설계 포인트:</strong> {schema.keyDesignNote}
+                      </div>
                     </div>
+                  ))}
+                </div>
+
+                <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
+                  <Terminal size={15} /> 실무에서 바로 쓰는 핵심 DDL · 트랜잭션 · 감사 SQL
+                </h4>
+                <div className="bp-sql-list">
+                  {evaluation.engineering.sqlExamples.map((item) => (
+                    <div key={item.id} className="bp-sql-card">
+                      <div className="bp-sql-head">
+                        <div>
+                          <span className={`bp-sql-kind ${item.kind.toLowerCase()}`}>{item.kind}</span>
+                          <strong>{item.title}</strong>
+                          <p className="bp-sql-purpose">{item.purpose}</p>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn sm"
+                          style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                          onClick={() => void handleCopySql(item.id, item.sql)}
+                        >
+                          {copiedSqlId === item.id ? (
+                            <>
+                              <Check size={12} /> 복사됨
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} /> SQL 복사
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <pre className="bp-sql-code">
+                        <code>{item.sql}</code>
+                      </pre>
+
+                      <div className="bp-sql-notes">
+                        <div className="bp-sql-note ok">
+                          <strong>🧒 초등학생 비유 해설:</strong> {item.kidExplanation}
+                        </div>
+                        <div className="bp-sql-note warn">
+                          <strong>🚨 절대 금지 안티패턴:</strong> {item.antiPatternWarning}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: Tech Stack Criteria & Scale-Up vs Scale-Out */}
+            {activeWorkbench === 'stack-scale' && (
+              <div className="bp-wb-panel">
+                <h4 className="bp-subhead">
+                  <Cpu size={15} /> 기술 스택 선정 기준 (&ldquo;유행이 아니라 데이터·팀·트래픽 성격으로 고른다&rdquo;)
+                </h4>
+                <div className="bp-stack-grid">
+                  {evaluation.engineering.techStack.map((item) => (
+                    <div key={item.category} className="bp-stack-card">
+                      <div className="bp-stack-cat">{item.category}</div>
+                      <div className="bp-stack-rec">{item.recommended}</div>
+                      <div className="bp-stack-alt">대안: {item.alternatives}</div>
+                      <p className="bp-stack-why">
+                        <strong>선정 기준:</strong> {item.selectionCriteria}
+                      </p>
+                      <div className="bp-scale-box warn">
+                        <strong>🚫 피해야 할 실수</strong>
+                        <p>{item.avoidMistake}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
+                  <TrendingUp size={15} /> Scale-Up (수직 확장) vs Scale-Out (수평 확장) 판단 모델
+                </h4>
+                <ScaleUpOutModelSvg domainTitle={evaluation.domain.title} />
+
+                <div className="bp-scale-compare-grid">
+                  <div className="bp-info-card blue">
+                    <strong>⬆️ Scale-Up (사양 올리기) — 언제 쓰나?</strong>
+                    <p>{evaluation.engineering.scalingPlaybook.scaleUpSummary}</p>
+                  </div>
+                  <div className="bp-info-card green">
+                    <strong>➡️ Scale-Out (서버 늘리기) — 언제 쓰나?</strong>
+                    <p>{evaluation.engineering.scalingPlaybook.scaleOutSummary}</p>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
 
-          {/* STEP 4: Core DB Schema Preview */}
-          <section className="section-card">
-            <div className="section-head">
-              <div>
-                <div className="section-step">STEP 4 · 핵심 데이터 모델 &amp; DB 테이블 설계</div>
-                <h3 className="section-title">
-                  &ldquo;그래서 DB 테이블은 어떻게 나누나요?&rdquo; — 실무 기준 핵심 스키마
-                </h3>
-              </div>
-              <span className="pill live">
-                <Database size={11} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-                {evaluation.domain.schemas.length} Core Stores
-              </span>
-            </div>
-
-            <div className="bp-schema-grid">
-              {evaluation.domain.schemas.map((schema) => (
-                <div key={schema.tableName} className="bp-schema-card">
-                  <div className="bp-schema-name">{schema.tableName}</div>
-                  <div className="bp-schema-purpose">{schema.purpose}</div>
-                  <ul className="bp-schema-cols">
-                    {schema.columns.map((col) => (
-                      <li key={col}>
-                        <code>{col}</code>
-                      </li>
+                <div className="bp-metaphor-box" style={{ marginTop: '12px' }}>
+                  <strong>🎯 {evaluation.domain.title} 핵심 확장 전략:</strong>{' '}
+                  {evaluation.engineering.scalingPlaybook.domainScaleStrategy}
+                  <ol className="bp-order-list">
+                    {evaluation.engineering.scalingPlaybook.dbScalingOrder.map((step) => (
+                      <li key={step}>{step}</li>
                     ))}
-                  </ul>
-                  <div className="bp-schema-note">
-                    <strong>💡 왜 이렇게 설계했나?</strong> {schema.keyDesignNote}
-                  </div>
+                  </ol>
                 </div>
-              ))}
-            </div>
-          </section>
 
-          {/* STEP 5: Traffic Scalability Roadmap */}
-          <section className="section-card">
-            <div className="section-head">
-              <div>
-                <div className="section-step">STEP 5 · 트래픽 규모별 확장성 로드맵</div>
-                <h3 className="section-title">
-                  동네 가게 → 성장기 → 대형 서비스, 언제 무엇을 붙이고 무엇을 참아야 할까?
-                </h3>
+                <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
+                  <Activity size={15} /> 병목 증상별 처방전 (&ldquo;어디가 아픈지 보고 약을 써야 합니다&rdquo;)
+                </h4>
+                <div className="bp-recipe-list">
+                  {evaluation.engineering.scalingPlaybook.bottleneckRecipes.map((rec) => (
+                    <div key={rec.symptom} className="bp-recipe-card">
+                      <div className="bp-recipe-top">
+                        <strong>🚨 증상: {rec.symptom}</strong>
+                        <span className="bp-added-chip">{rec.strategy}</span>
+                      </div>
+                      <p className="bp-recipe-wrong">
+                        <strong>❌ 초보자 오답:</strong> {rec.wrongReaction}
+                      </p>
+                      <p className="bp-recipe-right">
+                        <strong>✅ 시니어 처방:</strong> {rec.rightPrescription}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
+                  <Layers size={15} /> 트래픽 성장 단계별 3-Phase 진화 로드맵
+                </h4>
+                <div className="bp-scale-grid">
+                  {evaluation.domain.scalePhases.map((phase) => (
+                    <div key={phase.phase} className="bp-scale-card">
+                      <div className="bp-scale-top">
+                        <span className="bp-scale-phase">
+                          <Layers size={13} /> {phase.phase}
+                        </span>
+                        <span className="bp-scale-traffic">{phase.trafficLabel}</span>
+                      </div>
+                      <div className="bp-scale-arch">{phase.architectureSummary}</div>
+                      <div className="bp-scale-box ok">
+                        <strong>✅ 지금 반드시 할 것</strong>
+                        <p>{phase.doNow}</p>
+                      </div>
+                      <div className="bp-scale-box warn">
+                        <strong>🚫 오버엔지니어링 주의</strong>
+                        <p>{phase.doNotOverEngineer}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <span className="pill live">
-                <TrendingUp size={11} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-                3-Stage Evolution
-              </span>
-            </div>
+            )}
 
-            <div className="bp-scale-grid">
-              {evaluation.domain.scalePhases.map((phase) => (
-                <div key={phase.phase} className="bp-scale-card">
-                  <div className="bp-scale-top">
-                    <span className="bp-scale-phase">
-                      <Layers size={13} /> {phase.phase}
-                    </span>
-                    <span className="bp-scale-traffic">{phase.trafficLabel}</span>
+            {/* TAB 4: DevOps & Zero-Infra Operations Playbook */}
+            {activeWorkbench === 'devops' && (
+              <div className="bp-wb-panel">
+                <div className="bp-metaphor-box" style={{ marginBottom: '16px' }}>
+                  <p className="bp-metaphor-quote">
+                    🏗️ 운영 환경이 아예 없는 맨땅(Zero-Infra)이라면 어떻게 시작할까?
+                  </p>
+                  <p className="bp-metaphor-text" style={{ marginBottom: 0 }}>
+                    {evaluation.engineering.devopsPlaybook.zeroInfraHeadline}
+                  </p>
+                </div>
+
+                <div className="bp-scale-grid" style={{ marginBottom: '18px' }}>
+                  {evaluation.engineering.devopsPlaybook.zeroInfraSteps.map((step) => (
+                    <div key={step.level} className="bp-scale-card">
+                      <span className="bp-scale-phase">
+                        <Server size={13} /> {step.level}
+                      </span>
+                      <div className="bp-scale-arch">{step.title}</div>
+                      <div className="bp-stack-alt" style={{ fontFamily: 'var(--mono)', fontSize: '11.5px' }}>
+                        {step.stack}
+                      </div>
+                      <p className="bp-schema-note" style={{ margin: 0 }}>
+                        {step.why}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <DevopsPipelineSvg
+                  stages={evaluation.engineering.devopsPlaybook.cicdPipeline}
+                  domainTitle={evaluation.domain.title}
+                />
+
+                <div className="bp-ops-rules-grid">
+                  <div className="bp-info-card blue">
+                    <strong>🔐 환경 분리 &amp; 비밀키 관리 (Local / Staging / Prod)</strong>
+                    <p>{evaluation.engineering.devopsPlaybook.environmentStrategy}</p>
                   </div>
-                  <div className="bp-scale-arch">{phase.architectureSummary}</div>
-                  <div className="bp-scale-box ok">
-                    <strong>✅ 지금 반드시 할 것</strong>
-                    <p>{phase.doNow}</p>
+                  <div className="bp-info-card green">
+                    <strong>🔄 무중단 DB 마이그레이션 규칙 (Zero-Downtime DDL)</strong>
+                    <p>{evaluation.engineering.devopsPlaybook.zeroDowntimeDbRule}</p>
                   </div>
-                  <div className="bp-scale-box warn">
-                    <strong>🚫 오버엔지니어링 주의</strong>
-                    <p>{phase.doNotOverEngineer}</p>
+                  <div className="bp-info-card purple">
+                    <strong>💾 백업 &amp; 복구 · 롤백 전략 (DR / PITR)</strong>
+                    <p>{evaluation.engineering.devopsPlaybook.backupAndRollback}</p>
+                  </div>
+                  <div className="bp-info-card amber">
+                    <strong>⭐ {evaluation.domain.title} 특수 DevOps 절대 원칙</strong>
+                    <p>{evaluation.engineering.devopsPlaybook.domainSpecialRule}</p>
                   </div>
                 </div>
-              ))}
-            </div>
+
+                <h4 className="bp-subhead" style={{ marginTop: '20px' }}>
+                  <Activity size={15} /> 운영 중 반드시 걸어둬야 할 모니터링 &amp; 알람 3대 지표
+                </h4>
+                <div className="bp-scale-grid">
+                  {evaluation.engineering.devopsPlaybook.monitoringMetrics.map((m) => (
+                    <div key={m.metric} className="bp-scale-card">
+                      <div className="bp-domain-title" style={{ fontSize: '13.5px' }}>
+                        {m.metric}
+                      </div>
+                      <span className="bp-severity-badge" style={{ width: 'fit-content' }}>
+                        경보 기준: {m.threshold}
+                      </span>
+                      <p className="bp-schema-note" style={{ margin: 0 }}>
+                        {m.whyItMatters}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         </>
       )}

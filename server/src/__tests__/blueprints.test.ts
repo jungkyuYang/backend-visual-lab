@@ -93,6 +93,14 @@ describe('Real-World System Design Blueprints API', () => {
         evaluation: {
           domain: { id: string; schemas: unknown[]; scalePhases: unknown[] };
           risks: unknown[];
+          engineering: {
+            erdTables: unknown[];
+            erdRelations: unknown[];
+            sqlExamples: unknown[];
+            techStack: unknown[];
+            scalingPlaybook: { dbScalingOrder: unknown[]; bottleneckRecipes: unknown[] };
+            devopsPlaybook: { zeroInfraSteps: unknown[]; cicdPipeline: unknown[]; monitoringMetrics: unknown[] };
+          };
         };
       };
       expect(data.ok).toBe(true);
@@ -100,6 +108,15 @@ describe('Real-World System Design Blueprints API', () => {
       expect(data.evaluation.domain.schemas.length).toBeGreaterThanOrEqual(3);
       expect(data.evaluation.domain.scalePhases.length).toBe(3);
       expect(data.evaluation.risks.length).toBeGreaterThanOrEqual(4);
+      expect(data.evaluation.engineering.erdTables.length).toBe(4);
+      expect(data.evaluation.engineering.erdRelations.length).toBe(3);
+      expect(data.evaluation.engineering.sqlExamples.length).toBe(3);
+      expect(data.evaluation.engineering.techStack.length).toBe(3);
+      expect(data.evaluation.engineering.scalingPlaybook.dbScalingOrder.length).toBe(5);
+      expect(data.evaluation.engineering.scalingPlaybook.bottleneckRecipes.length).toBe(3);
+      expect(data.evaluation.engineering.devopsPlaybook.zeroInfraSteps.length).toBe(3);
+      expect(data.evaluation.engineering.devopsPlaybook.cicdPipeline.length).toBeGreaterThanOrEqual(4);
+      expect(data.evaluation.engineering.devopsPlaybook.monitoringMetrics.length).toBe(3);
     }
 
     const badRes = await app.request('/api/blueprints/evaluate', {

@@ -69,6 +69,98 @@ export interface ScalePhaseSpec {
   doNotOverEngineer: string;
 }
 
+export interface ErdColumnSpec {
+  name: string;
+  type: string;
+  key?: 'PK' | 'FK' | 'UQ' | 'IDX';
+}
+
+export interface ErdTableBox {
+  id: string;
+  tableName: string;
+  roleLabel: string;
+  x: number;
+  y: number;
+  columns: ErdColumnSpec[];
+}
+
+export interface ErdRelation {
+  id: string;
+  fromTableId: string;
+  toTableId: string;
+  cardinality: '1:N' | '1:1' | 'N:1' | 'ASYNC';
+  label: string;
+}
+
+export interface SqlQueryExample {
+  id: string;
+  kind: 'DDL' | 'TX' | 'QUERY' | 'OPS';
+  title: string;
+  purpose: string;
+  sql: string;
+  kidExplanation: string;
+  antiPatternWarning: string;
+}
+
+export interface TechStackChoice {
+  category: string;
+  recommended: string;
+  alternatives: string;
+  selectionCriteria: string;
+  avoidMistake: string;
+}
+
+export interface BottleneckRecipe {
+  symptom: string;
+  wrongReaction: string;
+  rightPrescription: string;
+  strategy: 'Scale-Up' | 'Scale-Out' | 'DB/Cache' | 'Async/Isolate';
+}
+
+export interface ScalingPlaybook {
+  scaleUpSummary: string;
+  scaleOutSummary: string;
+  domainScaleStrategy: string;
+  dbScalingOrder: string[];
+  bottleneckRecipes: BottleneckRecipe[];
+}
+
+export interface DevopsStageSpec {
+  stage: string;
+  toolExample: string;
+  whatItChecks: string;
+  failureAction: string;
+}
+
+export interface DevopsPlaybook {
+  zeroInfraHeadline: string;
+  zeroInfraSteps: Array<{
+    level: string;
+    title: string;
+    stack: string;
+    why: string;
+  }>;
+  cicdPipeline: DevopsStageSpec[];
+  environmentStrategy: string;
+  zeroDowntimeDbRule: string;
+  monitoringMetrics: Array<{
+    metric: string;
+    threshold: string;
+    whyItMatters: string;
+  }>;
+  backupAndRollback: string;
+  domainSpecialRule: string;
+}
+
+export interface DomainEngineeringPack {
+  erdTables: ErdTableBox[];
+  erdRelations: ErdRelation[];
+  sqlExamples: SqlQueryExample[];
+  techStack: TechStackChoice[];
+  scalingPlaybook: ScalingPlaybook;
+  devopsPlaybook: DevopsPlaybook;
+}
+
 export interface DomainBlueprintDefinition {
   id: DomainId;
   badge: string;
@@ -135,4 +227,5 @@ export interface BlueprintEvaluation {
   edges: EvaluatedEdge[];
   decisions: ArchitectureDecisionDelta[];
   risks: EvaluatedRisk[];
+  engineering: DomainEngineeringPack;
 }
