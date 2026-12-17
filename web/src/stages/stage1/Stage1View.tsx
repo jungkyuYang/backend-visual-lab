@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { StageAnatomy, type AnatomyItem } from '../../components/StageAnatomy';
+import { EventLoopModelSvg } from '../../components/visuals/EventLoopModelSvg';
 
 interface PingResult {
   index: number;
@@ -132,9 +133,11 @@ export function Stage1View() {
 
   const [syncResult, setSyncResult] = useState<LoopExperimentResult | null>(null);
   const [workerResult, setWorkerResult] = useState<LoopExperimentResult | null>(null);
+  const [activeLoopMode, setActiveLoopMode] = useState<'idle' | 'sync' | 'worker'>('idle');
   const [corsResult, setCorsResult] = useState<CorsCheckResult | null>(null);
 
   const runLoopExperiment = async (mode: 'sync' | 'worker') => {
+    setActiveLoopMode(mode);
     setBusyLoop(true);
     setServerError(null);
     const heavyEndpoint = mode === 'sync' ? '/api/stage1/heavy-sync' : '/api/stage1/heavy-worker';
@@ -438,6 +441,25 @@ export function Stage1View() {
             </span>
           </div>
         )}
+
+        <EventLoopModelSvg
+          mode={activeLoopMode}
+          busy={busyLoop}
+          avgPingMs={
+            activeLoopMode === 'sync'
+              ? (syncResult?.avgPingMs ?? null)
+              : activeLoopMode === 'worker'
+                ? (workerResult?.avgPingMs ?? null)
+                : null
+          }
+          heavyMs={
+            activeLoopMode === 'sync'
+              ? (syncResult?.heavyElapsedMs ?? null)
+              : activeLoopMode === 'worker'
+                ? (workerResult?.heavyElapsedMs ?? null)
+                : null
+          }
+        />
 
         <div className="inspector-grid" style={{ marginBottom: '22px' }}>
           {renderLatencyBars('💥 동기 블로킹 (heavy-sync + Ping ×5)', syncResult, 'var(--err)')}

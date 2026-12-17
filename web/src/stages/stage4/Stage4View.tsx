@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { StageAnatomy, type AnatomyItem } from '../../components/StageAnatomy';
+import { ConcurrencyTimelineSvg } from '../../components/visuals/ConcurrencyTimelineSvg';
 
 interface AccountState {
   id: number;
@@ -339,6 +340,14 @@ export function Stage4View() {
             <RotateCcw size={13} /> 10,000원 초기화
           </button>
         </div>
+
+        <ConcurrencyTimelineSvg
+          mode={summary?.mode ?? null}
+          balance={account?.balance ?? 10000}
+          successCount={summary?.successCount ?? 0}
+          rejectedCount={summary?.rejectedCount ?? 0}
+          totalDispensed={summary?.totalDispensed ?? 0}
+        />
 
         {serverError && <div className="server-offline">{serverError}</div>}
 

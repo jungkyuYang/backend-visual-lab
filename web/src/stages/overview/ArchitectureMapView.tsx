@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  CheckCircle2,
   Compass,
   Play,
   RotateCcw,
-  ShieldAlert,
   Sparkles,
-  XCircle,
 } from 'lucide-react';
+
+import { ArchitectureTopologySvg } from '../../components/visuals/ArchitectureTopologySvg';
 
 interface FlowNode {
   id: string;
@@ -227,17 +226,6 @@ export function ArchitectureMapView({ onSelectStage }: ArchitectureMapViewProps)
 
   const selectedNode = FLOW_NODES.find((n) => n.id === selectedNodeId) ?? FLOW_NODES[0]!;
 
-  const getNodeState = (idx: number): 'passed' | 'current' | 'blocked' | 'replayed' | 'skipped' => {
-    if (idx > maxStepIdx) return 'skipped';
-    if (idx > activeIndex) return 'skipped';
-    if (idx === maxStepIdx && activeIndex >= maxStepIdx) {
-      if (scenario.stopType === 'error') return 'blocked';
-      if (scenario.stopType === 'replay') return 'replayed';
-    }
-    if (idx === activeIndex && isPlaying) return 'current';
-    return 'passed';
-  };
-
   return (
     <div>
       <header className="hero">
@@ -305,45 +293,14 @@ export function ArchitectureMapView({ onSelectStage }: ArchitectureMapViewProps)
           <span>HTTP {scenario.statusCode}</span>
         </div>
 
-        <div className="arch-flow-grid" role="region" aria-label="전체 백엔드 아키텍처 파이프라인">
-          {FLOW_NODES.map((node, idx) => {
-            const state = getNodeState(idx);
-            const isSelected = node.id === selectedNode.id;
-            return (
-              <div key={node.id} className="arch-node-wrap">
-                <button
-                  type="button"
-                  className={`arch-node ${state} ${isSelected ? 'selected' : ''}`}
-                  onClick={() => setSelectedNodeId(node.id)}
-                >
-                  <div className="arch-node-top">
-                    <span className="arch-step-badge">{node.order}</span>
-                    <span className="arch-state-icon">
-                      {state === 'blocked' ? (
-                        <XCircle size={15} />
-                      ) : state === 'replayed' ? (
-                        <ShieldAlert size={15} />
-                      ) : state === 'passed' || state === 'current' ? (
-                        <CheckCircle2 size={15} />
-                      ) : null}
-                    </span>
-                  </div>
-                  <div className="arch-node-title">{node.title}</div>
-                  <div className="arch-node-role">{node.shortRole}</div>
-                  <div className="arch-node-stage">{node.stageLabel}</div>
-                </button>
-                {idx < FLOW_NODES.length - 1 && (
-                  <div
-                    className={`arch-connector ${idx < activeIndex && idx < maxStepIdx ? 'lit' : ''}`}
-                    aria-hidden="true"
-                  >
-                    →
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <ArchitectureTopologySvg
+          activeIndex={activeIndex}
+          maxStepIdx={maxStepIdx}
+          stopType={scenario.stopType}
+          isPlaying={isPlaying}
+          selectedNodeId={selectedNode.id}
+          onSelectNode={setSelectedNodeId}
+        />
 
         <div className="arch-detail-box">
           <div>

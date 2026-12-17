@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { StageAnatomy, type AnatomyItem } from '../../components/StageAnatomy';
+import { BTreeIndexModelSvg } from '../../components/visuals/BTreeIndexModelSvg';
 
 interface ProductRow {
   id: number;
@@ -314,6 +315,12 @@ export function Stage3View() {
           </span>
           {seedDurationMs !== null && <span>적재 소요: {seedDurationMs}ms</span>}
         </div>
+
+        <BTreeIndexModelSvg
+          sku={sku}
+          noIdxMs={noIdxResult?.avgDurationMs ?? null}
+          withIdxMs={withIdxResult?.avgDurationMs ?? null}
+        />
 
         <div
           style={{

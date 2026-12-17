@@ -1,18 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  ArrowDown,
   BookOpen,
-  ChefHat,
   Cpu,
   Database,
   Layers,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
-  UserCheck,
 } from 'lucide-react';
 
 import { StageAnatomy, type AnatomyItem } from '../../components/StageAnatomy';
+import { DiSocketModelSvg } from '../../components/visuals/DiSocketModelSvg';
 
 type StorageDriver = 'sqlite' | 'memory';
 
@@ -226,45 +223,7 @@ export function Stage7View() {
           </div>
         </div>
 
-        <div className="compare-arch-grid">
-          <div className="compare-box bad">
-            <div className="compare-box-badge bad">🍝 스파게티 코드 (1파일 짬뽕)</div>
-            <h4>한 파일에 HTTP · 규칙 · SQL이 전부 뒤엉킴</h4>
-            <p>
-              혼자 문 열고, 주문받고, 할인 계산하고, 장부(SQL)까지 한 함수에 다 적습니다. 장부를
-              SQLite에서 PostgreSQL로 바꾸려면 <strong>할인 규칙 코드까지 전부 뜯어고쳐야</strong>{' '}
-              합니다.
-            </p>
-            <div className="spaghetti-box">
-              <span>HTTP 파싱</span> ↔ <span>할인율 계산</span> ↔ <span>SQL INSERT</span> ↔{' '}
-              <span>에러 응답</span>
-            </div>
-          </div>
-
-          <div className="compare-box good">
-            <div className="compare-box-badge good">🏛️ 4계층 분리 + DI (실제 Stage 7 코드)</div>
-            <h4>단방향 흐름: 각 층은 자기 일만 알고, 아래층 내부는 모릅니다</h4>
-            <div className="layer-stack-mini">
-              <div className="layer-pill">
-                <ShieldCheck size={14} /> <strong>1. Middleware</strong> · 요청 ID · 시간 측정
-              </div>
-              <ArrowDown size={14} className="layer-arrow" />
-              <div className="layer-pill">
-                <UserCheck size={14} /> <strong>2. Controller</strong> · HTTP 파싱 & 상태코드 번역
-              </div>
-              <ArrowDown size={14} className="layer-arrow" />
-              <div className="layer-pill highlight">
-                <ChefHat size={14} /> <strong>3. Service</strong> · 순수 비즈니스 규칙 (DB 몰라도 됨!)
-              </div>
-              <ArrowDown size={14} className="layer-arrow" />
-              <div className={`layer-pill adapter ${storage}`}>
-                {storage === 'sqlite' ? <Database size={14} /> : <Cpu size={14} />}{' '}
-                <strong>4. Repository 어댑터</strong> · 현재 연결:{' '}
-                <code>{storage === 'sqlite' ? 'SQLite DB' : 'In-Memory Map'}</code>
-              </div>
-            </div>
-          </div>
-        </div>
+        <DiSocketModelSvg storage={storage} onSelectStorage={setStorage} />
       </section>
 
       <section className="section-card">
