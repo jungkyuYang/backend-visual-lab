@@ -94,4 +94,4 @@ backend-visual-lab/
 
 ### ADR-005: 왜 CI/CD에 37개 화면 Headless Chromium + 실행위 E2E + Docker 스모크를 포함했는가?
 - `lint · typecheck · build · test`만으로는 SVG 라벨-노드 겹침, 텍스트 잘림, 경쟁 Primary CTA, 모바일 390px 전 화면 가로 넘침, 새로고침 영속성, 컨테이너 런타임 깨짐을 잡을 수 없습니다.
-- `.github/workflows/ci.yml`은 매 push/PR마다 3개 잡(`verify` · `browser-ui-gate` · `docker-smoke`)을 실행해 실제 프로덕션 서버·37개 화면(데스크톱 + 모바일 11개 전 화면)·실행위 E2E 4종·멀티스테이지 Docker 컨테이너 `/api/health`까지 전수 검증합니다.
+- `.github/workflows/ci.yml`은 매 push/PR마다 3개 잡(`verify` · `browser-ui-gate` · `docker-smoke`)을 실행해 실제 프로덕션 서버·37개 화면(데스크톱 + 모바일 11개 전 화면)·Stage 0~7 전 단계 실행위 E2E 10종·멀티스테이지 Docker 컨테이너 `/api/health`까지 전수 검증합니다.

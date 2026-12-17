@@ -53,7 +53,7 @@ npm run qa:all
 # + npm run typecheck (shared · server · web)
 # + npm run build (shared · server · web)
 # + npm test (Vitest 38개 통합·계약·UI 규칙 테스트)
-# + npm run qa:ui (실프로덕션 빌드 기동 + Headless Chromium 37개 데스크톱/모바일 전 화면 + 실행위 E2E 4종)
+# + npm run qa:ui (실프로덕션 빌드 기동 + Headless Chromium 37개 데스크톱/모바일 전 화면 + Stage 0~7 실행위 E2E 10종)
 ```
 
 ---
@@ -89,4 +89,4 @@ npm run qa:all
 
 1. **단일 진실 원천 (3-Workspace DAG)**: `@backend-visual-lab/shared`에 DTO·API 에러 계약·UI 품질 규칙을 집중해 `server`, `web`, `scripts` 간 중복 타입과 규칙 드리프트를 0으로 제거했습니다.
 2. **운영 수준 서버 가드레일**: 환경변수 유효성 검증(`config/env.ts`), `X-Request-Id` 추적 및 보안 헤더 미들웨어, `AppError` 기반 중앙 에러 처리, `SIGINT/SIGTERM` Graceful Shutdown, 멀티스테이지 non-root `Dockerfile`을 갖췄습니다.
-3. **3-Job 풀스택 CI/CD (로컬 = 원격 동일 검증)**: GitHub Actions에서 `lint(--max-warnings 0) · typecheck · build · Vitest 38건` 통과 후 **① 실제 프로덕션 서버 + Headless Chromium 37개 데스크톱/모바일 전 화면 구조 결함 0건 + 실행위 E2E(SQLite 쓰기·새로고침 영속성·딥링크·퀴즈·429)**와 **② 멀티스테이지 Docker 빌드·컨테이너 `/api/health` 스모크**까지 자동 검증합니다.
+3. **3-Job 풀스택 CI/CD (로컬 = 원격 동일 검증)**: GitHub Actions에서 `lint(--max-warnings 0) · typecheck · build · Vitest 38건` 통과 후 **① 실제 프로덕션 서버 + Headless Chromium 37개 데스크톱/모바일 전 화면 구조 결함 0건 + Stage 0~7 전 단계 실행위 E2E 10종(SQLite 쓰기·새로고침 영속성·10만 행 B-Tree·원자적 락·멱등성·Singleflight·DI 스왑 등)**과 **② 멀티스테이지 Docker 빌드·컨테이너 `/api/health` 스모크**까지 자동 검증합니다.
