@@ -80,6 +80,11 @@ describe('Real-World System Design Blueprints API', () => {
     expect(scaleBody.evaluation.activeNodeCount).toBe(scaleBody.evaluation.totalNodeCount);
     expect(scaleBody.evaluation.decisions.length).toBe(4);
     expect(scaleBody.evaluation.nodes.find((n) => n.id === 'app-lock')?.active).toBe(true);
+    expect(
+      (scaleBody.evaluation as { edges?: Array<{ id: string; active: boolean }> }).edges?.find(
+        (e) => e.id === 'e-client-api',
+      )?.active,
+    ).toBe(false);
   });
 
   it('POST /api/blueprints/evaluate supports all 6 domains with full engineering & quiz packs and rejects invalid input', async () => {

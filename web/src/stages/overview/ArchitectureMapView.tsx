@@ -257,7 +257,7 @@ export function ArchitectureMapView({ onSelectStage }: ArchitectureMapViewProps)
           </button>
         </div>
 
-        <div className="preset-row">
+        <div className="preset-row overview-scenarios">
           {SCENARIOS.map((sc) => (
             <button
               key={sc.id}

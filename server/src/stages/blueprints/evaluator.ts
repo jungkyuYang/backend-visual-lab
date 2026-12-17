@@ -72,14 +72,21 @@ export function evaluateBlueprint(
   });
 
   const activeNodeSet = new Set(nodes.filter((n) => n.active).map((n) => n.id));
+  const nodeZoneMap = new Map(nodes.map((n) => [n.id, n.zone]));
+  const hasActiveEdgeZone = nodes.some((n) => n.active && n.zone === 'edge');
 
   const edges: EvaluatedEdge[] = def.edges.map((edge) => {
     const reqActive =
       edge.alwaysOn || edge.triggeredBy.some((reqId) => enabledSet.has(reqId));
     const endpointsActive = activeNodeSet.has(edge.from) && activeNodeSet.has(edge.to);
+    const isDirectClientToAppBypass =
+      edge.alwaysOn &&
+      nodeZoneMap.get(edge.from) === 'client' &&
+      nodeZoneMap.get(edge.to) === 'app';
+
     return {
       ...edge,
-      active: reqActive && endpointsActive,
+      active: reqActive && endpointsActive && !(hasActiveEdgeZone && isDirectClientToAppBypass),
     };
   });
 

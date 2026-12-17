@@ -235,15 +235,13 @@ export function App() {
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className={`pill ${isVisited(stage.id) ? 'done' : 'live'}`}>
-                  {isVisited(stage.id) ? (
+                {isVisited(stage.id) && (
+                  <span className="pill done">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                       <Check size={10} /> DONE
                     </span>
-                  ) : (
-                    'LAB'
-                  )}
-                </span>
+                  </span>
+                )}
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>
@@ -261,15 +259,13 @@ export function App() {
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className={`pill ${isVisited(stage.id) ? 'done' : 'live'}`}>
-                  {isVisited(stage.id) ? (
+                {isVisited(stage.id) && (
+                  <span className="pill done">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                       <Check size={10} /> DONE
                     </span>
-                  ) : (
-                    'LAB'
-                  )}
-                </span>
+                  </span>
+                )}
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>
@@ -287,15 +283,13 @@ export function App() {
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className={`pill ${isVisited(stage.id) ? 'done' : 'live'}`}>
-                  {isVisited(stage.id) ? (
+                {isVisited(stage.id) && (
+                  <span className="pill done">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                       <Check size={10} /> DONE
                     </span>
-                  ) : (
-                    'LAB'
-                  )}
-                </span>
+                  </span>
+                )}
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>
@@ -350,10 +344,10 @@ export function App() {
           {activeTab === 'blueprints' ? (
             <button
               type="button"
-              className="btn primary"
+              className="btn"
               onClick={() => selectTab('overview')}
             >
-              다음 파트 — 2. 전체 흐름 지도(요청 1건의 10단계 여정) <ArrowRight size={14} />
+              다음 파트: 2. 전체 흐름 지도(요청 1건의 10단계 여정) <ArrowRight size={14} />
             </button>
           ) : activeTab === 'overview' ? (
             <button
