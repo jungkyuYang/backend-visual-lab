@@ -19,6 +19,7 @@ export interface SqlExecutionLog {
 
 export interface LabDatabase {
   readonly dbPath: string;
+  readonly raw: DatabaseSync;
   listOrders(): { rows: OrderRow[]; sqlLog: SqlExecutionLog };
   findOrderById(id: number): { row: OrderRow | null; sqlLog: SqlExecutionLog };
   insertOrder(input: { menu: string; quantity: number; customer: string }): {
@@ -85,6 +86,7 @@ export function createDatabase(dbPath: string = ':memory:'): LabDatabase {
 
   return {
     dbPath,
+    raw: db,
 
     listOrders: runSelectAll,
 

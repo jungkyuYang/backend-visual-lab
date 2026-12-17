@@ -1,19 +1,53 @@
 import { useState } from 'react';
-import { Layers, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Layers } from 'lucide-react';
 
 import { STAGE_ROADMAP } from './stages/stage0/stage0-content';
 import { Stage0View } from './stages/stage0/Stage0View';
+import { Stage1View } from './stages/stage1/Stage1View';
+import { Stage2View } from './stages/stage2/Stage2View';
+import { Stage3View } from './stages/stage3/Stage3View';
+import { Stage4View } from './stages/stage4/Stage4View';
+import { Stage5View } from './stages/stage5/Stage5View';
+import { Stage6View } from './stages/stage6/Stage6View';
+
+function renderStage(stageId: number) {
+  switch (stageId) {
+    case 0:
+      return <Stage0View />;
+    case 1:
+      return <Stage1View />;
+    case 2:
+      return <Stage2View />;
+    case 3:
+      return <Stage3View />;
+    case 4:
+      return <Stage4View />;
+    case 5:
+      return <Stage5View />;
+    case 6:
+      return <Stage6View />;
+    default:
+      return <Stage0View />;
+  }
+}
 
 export function App() {
   const [selectedStage, setSelectedStage] = useState<number>(0);
-  const currentMeta = STAGE_ROADMAP.find((s) => s.id === selectedStage) ?? STAGE_ROADMAP[0];
+
+  const selectStage = (id: number) => {
+    setSelectedStage(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const prevStage = STAGE_ROADMAP.find((s) => s.id === selectedStage - 1);
+  const nextStage = STAGE_ROADMAP.find((s) => s.id === selectedStage + 1);
 
   return (
     <div className="layout">
       <aside className="sidebar">
         <div className="brand-box">
           <span className="brand-badge">
-            <Layers size={12} /> Zero to Senior
+            <Layers size={12} /> Zero to Senior · 7 Stages Live
           </span>
           <h1 className="brand-title">Backend Visual Lab</h1>
           <p className="brand-desc">
@@ -27,16 +61,12 @@ export function App() {
             <button
               key={stage.id}
               type="button"
-              className={`stage-btn ${selectedStage === stage.id ? 'active' : ''} ${
-                stage.status === 'planned' ? 'locked' : ''
-              }`}
-              onClick={() => setSelectedStage(stage.id)}
+              className={`stage-btn ${selectedStage === stage.id ? 'active' : ''}`}
+              onClick={() => selectStage(stage.id)}
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className={`pill ${stage.status === 'live' ? 'live' : 'soon'}`}>
-                  {stage.status === 'live' ? 'LIVE' : 'NEXT'}
-                </span>
+                <span className="pill live">LIVE</span>
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>
@@ -46,25 +76,42 @@ export function App() {
       </aside>
 
       <main className="main">
-        {selectedStage === 0 ? (
-          <Stage0View />
-        ) : (
-          <div className="section-card">
-            <div className="hero-kicker">
-              <Lock size={14} /> STAGE {currentMeta?.id} · 다음 학습 단계
-            </div>
-            <h2 className="section-title" style={{ marginBottom: '8px' }}>
-              {currentMeta?.title}
-            </h2>
-            <p className="section-subtitle" style={{ marginBottom: '16px' }}>
-              비유: <strong>{currentMeta?.metaphor}</strong> · 핵심 주제: {currentMeta?.concepts}
-            </p>
-            <p style={{ margin: 0, fontSize: '14px', color: 'var(--ink-sub)' }}>
-              Stage 0의 HTTP·서버·DB 흐름을 완전히 소화한 뒤, 다음 단계에서 실제 코드와 라이브
-              실험을 하나씩 직접 추가해 나갑니다.
-            </p>
-          </div>
-        )}
+        {renderStage(selectedStage)}
+
+        <footer
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px',
+            marginTop: '12px',
+            paddingTop: '20px',
+            borderTop: '1px solid var(--border)',
+          }}
+        >
+          {prevStage ? (
+            <button type="button" className="btn" onClick={() => selectStage(prevStage.id)}>
+              <ArrowLeft size={14} /> Stage {prevStage.id}: {prevStage.title}
+            </button>
+          ) : (
+            <span />
+          )}
+          {nextStage ? (
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => selectStage(nextStage.id)}
+            >
+              다음 단계 — Stage {nextStage.id}: {nextStage.title} <ArrowRight size={14} />
+            </button>
+          ) : (
+            <span
+              style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ok)' }}
+            >
+              🎉 Stage 0~6 전체 완주 완료!
+            </span>
+          )}
+        </footer>
       </main>
     </div>
   );

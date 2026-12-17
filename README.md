@@ -29,12 +29,12 @@ npm run dev
 | Stage | 비유 | 다루는 핵심 개념 | 상태 |
 | :--- | :--- | :--- | :---: |
 | **Stage 0** | 식당 주문과 주방 장부 | HTTP Method/Path · 상태코드(200/201/400/404) · 서버 검증 · SQLite 영속성 · Parameterized Query | **LIVE** |
-| **Stage 1** | 출입 명부 & 1인 셰프 주방 | CORS/Preflight · Node.js Event Loop · CPU 블로킹 장애 재현 | 예정 |
-| **Stage 2** | 놀이공원 팔찌 vs 도장 티켓 | Session vs JWT · Refresh Token Rotation · 동시 401 갱신 Race Condition | 예정 |
-| **Stage 3** | 목차 없는 책 vs 목차 있는 책 | SQL 10만 행 Full Scan vs B-Tree Index · `EXPLAIN` 실행 계획 | 예정 |
-| **Stage 4** | ATM 2대에서 동시에 출금하기 | 트랜잭션(ACID) · Lost Update 동시성 버그 · 낙관적/비관적 락 | 예정 |
-| **Stage 5** | 엘리베이터 버튼 & 주문 번호표 | 멱등성(Idempotency-Key) · 네트워크 타임아웃 중복 결제 방지 · Outbox | 예정 |
-| **Stage 6** | 냉동창고(DB) vs 카운터 메모장 | HTTP 캐시 · Redis Cache-Aside · Cache Stampede · Rate Limit · Pub/Sub | 예정 |
+| **Stage 1** | 출입 명부 & 1인 셰프 주방 | CORS/Preflight · Node.js Event Loop · CPU 블로킹 장애 재현 · `worker_threads` 오프로드 | **LIVE** |
+| **Stage 2** | 놀이공원 팔찌 vs 도장 티켓 | HMAC-SHA256 JWT · 서명 변조 탐지 · Refresh Token Rotation · 동시 401 갱신 Race Condition | **LIVE** |
+| **Stage 3** | 목차 없는 책 vs 목차 있는 책 | SQL 10만 행 Full Scan vs B-Tree Index · `EXPLAIN QUERY PLAN` 실측 비교 | **LIVE** |
+| **Stage 4** | ATM 2대에서 동시에 출금하기 | 트랜잭션(ACID) · Lost Update 동시성 버그 · 낙관적 락 vs 원자적 트랜잭션 | **LIVE** |
+| **Stage 5** | 엘리베이터 버튼 & 주문 번호표 | 멱등성(`Idempotency-Key`) · 중복 결제 재현 & In-Flight Coalescing 방어 | **LIVE** |
+| **Stage 6** | 냉동창고(DB) vs 카운터 메모장 | Cache Stampede vs Singleflight · Token Bucket Rate Limit(429) · 다중 노드 Pub/Sub | **LIVE** |
 
 ---
 
