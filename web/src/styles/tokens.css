@@ -2435,11 +2435,13 @@ pre {
 
 @media (max-width: 980px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidebar {
     position: static;
     height: auto;
+    min-width: 0;
+    max-width: 100%;
     padding: 14px 16px;
     border-right: none;
     border-bottom: 1px solid var(--border);
@@ -2494,9 +2496,11 @@ pre {
     align-items: flex-start;
   }
   .bp-workbench-tabs {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .main {
+    min-width: 0;
+    max-width: 100%;
     padding: 20px 16px 48px;
   }
   .metaphor-grid,

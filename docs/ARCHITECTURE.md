@@ -1,12 +1,12 @@
 # Backend Visual Lab — 아키텍처 설계 및 분리 이유 (ADR)
 
-이 문서는 **왜 `backend-visual-lab`을 지금의 구조로 나누었는지**와 **실무 백엔드가 어떤 계층과 흐름으로 설계되는지**를 정리한 아키텍처 기준서입니다.
+이 문서는 **왜 `backend-visual-lab`을 지금의 3-워크스페이스 의존성 구조로 설계했는지**와 **실무 백엔드가 어떤 계층·운영·CI/CD 경계로 운영되는지**를 정리한 아키텍처 기준서입니다.
 
 ---
 
 ## 1. 전체 End-to-End 요청 흐름 (Big Picture)
 
-실제 프로덕션 백엔드에서 사용자가 결제 버튼 1번을 누르면, 우리가 Stage 0~7에서 배운 8개 개념은 아래와 같은 단일 파이프라인으로 이어집니다.
+실제 프로덕션 백엔드에서 사용자가 결제 버튼 1번을 누르면, Stage 0~7에서 배운 8개 개념은 아래와 같은 단일 파이프라인으로 이어집니다.
 
 ```mermaid
 flowchart LR
@@ -28,49 +28,70 @@ flowchart LR
 
 ---
 
-## 2. 이 프로젝트의 워크스페이스 분리 이유
+## 2. 3-워크스페이스 단방향 의존성 DAG (Dependency Separation)
+
+```mermaid
+flowchart TB
+  SHARED["@backend-visual-lab/shared<br/>(순수 계약 DTO · API 에러 · UI 품질 규칙 · 런타임 의존성 0)"]
+  SERVER["@backend-visual-lab/server<br/>(Hono · Node 22 SQLite · 중앙 에러/보안 미들웨어)"]
+  WEB["@backend-visual-lab/web<br/>(React 19 · Vite · 15종 데이터 연동 SVG)"]
+  QA["scripts/qa-ui-playwright.mjs<br/>(Headless Chromium 29-View CI Gate)"]
+
+  SERVER --> SHARED
+  WEB --> SHARED
+  QA --> SHARED
+```
 
 ```text
 backend-visual-lab/
-├── server/   # 실제 Node.js + Hono + SQLite 백엔드 (포트 4000)
+├── shared/   # @backend-visual-lab/shared (Single Source of Truth)
 │   └── src/
+│       ├── api.ts                        # ApiErrorResponse, HealthResponse 계약
+│       ├── blueprint.ts                  # 6대 도메인/노드/ERD/SQL/패턴/DevOps DTO 계약
+│       └── ui-quality-rules.ts           # 순수 함수 기반 UI/UX 구조 결함 판정 규칙
+├── server/   # @backend-visual-lab/server (Node 22 + Hono + SQLite)
+│   └── src/
+│       ├── config/env.ts                 # 환경변수 파싱·유효성 검증 (PORT, DB_PATH 등)
+│       ├── http/errors.ts                # 도메인 예외 클래스 AppError
+│       ├── http/middleware.ts            # X-Request-Id, 보안 헤더, 요청 로깅
+│       ├── http/static-assets.ts         # 프로덕션 정적 에셋 서빙 (Path Traversal 차단)
 │       ├── db/sqlite.ts                  # DB 초기화 및 SQL 실행 계측
-│       ├── app.ts                        # Composition Root (DI 조립)
-│       ├── index.ts                      # HTTP 포트 바인딩
+│       ├── app.ts                        # Composition Root (DI 조립 · 중앙 404/500)
+│       ├── index.ts                      # HTTP 바인딩 + SIGINT/SIGTERM Graceful Shutdown
 │       └── stages/
-│           ├── blueprints/               # 실전 4대 도메인 요구사항 -> 아키텍처 규칙 엔진
-│           │   ├── types.ts              # 도메인/노드/ERD/SQL/스택/DevOps/패턴 계약
-│           │   ├── catalog.ts            # 쇼핑몰·결제·게임·토스급 설계 카탈로그
-│           │   ├── engineering-packs.ts  # 4대 도메인 ERD·실전 SQL·스택·Scale·DevOps 팩
-│           │   ├── patterns-packs.ts     # 아키텍처 스타일 스펙트럼 & 디자인 패턴 선정 기준
-│           │   ├── evaluator.ts          # 요구사항 조합 -> 실시간 아키텍처 그래프 계산기
-│           │   └── index.ts              # GET /api/blueprints, POST /api/blueprints/evaluate
+│           ├── blueprints/               # 실전 6대 도메인 요구사항 -> 아키텍처 규칙 엔진
 │           ├── stage0~6-*.ts             # 각 메커니즘별 집중 실습 모듈
 │           └── stage7-architecture/      # 4계층 분리 + DI 정석 레퍼런스
-│               ├── types.ts              # 도메인 타입 & Repository 인터페이스
-│               ├── middleware.ts         # 횡단 관심사 (Request ID, 응답 시간)
-│               ├── controller.ts         # HTTP 파싱 & 상태코드 변환
-│               ├── service.ts            # 순수 비즈니스 규칙 (HTTP/SQL 무지)
-│               ├── repository.ts         # SQLite vs In-Memory 어댑터 구현
-│               └── index.ts              # DI 조립
-└── web/      # React 19 + Vite 시각화 클라이언트 (포트 5173, /api -> :4000 프록시)
+├── web/      # @backend-visual-lab/web (React 19 + Vite 시각화 클라이언트)
+│   └── src/
+│       ├── components/visuals/           # 15종 데이터 연동 SVG 시각화 모델
+│       └── stages/blueprints/            # Step 1~6 모듈화 패널 (Step3/4/5/6 분리)
+├── scripts/
+│   └── qa-ui-playwright.mjs              # 프로덕션 서버 실기동 + 29개 화면 Headless E2E Gate
+├── Dockerfile & docker-compose.yml       # 멀티스테이지 Node 22 non-root 운영 컨테이너
+└── .github/workflows/ci.yml              # 5-Gate CI (lint · typecheck · build · test · qa:ui)
 ```
 
-### ADR-001: 왜 `server`와 `web`을 분리했는가?
-* **실제 네트워크 경계 체감**: 프론트엔드(`:5173`)와 백엔드(`:4000`)가 별도 프로세스로 떠야 실제 HTTP 요청·상태코드·CORS·지연시간·서버 재시작 영속성을 속임수 없이 체감할 수 있습니다.
+---
 
-### ADR-002: 왜 `createApp(db)`로 DB를 외부 주입(DI)했는가?
-* **운영/테스트 DB 완전 격리**: [index.ts](../server/src/index.ts)에서는 디스크 파일(`server/data/lab.db`)을 주입하고, Vitest 테스트에서는 `createDatabase(':memory:')`를 주입합니다.
-* 덕분에 테스트를 100번 돌려도 실제 실습 DB가 오염되지 않고, 29개 통합 테스트가 3초 안에 끝납니다.
+## 3. 핵심 아키텍처 의사결정 기록 (ADR)
 
-### ADR-003: 왜 Docker 대신 Node 22 내장 `node:sqlite`로 시작했는가?
-* **0마찰 학습 우선**: Docker 설치·컨테이너 오류 때문에 백엔드 입문 단계에서 지치는 문제를 없애기 위해 `npm install && npm run dev` 10초 실행을 1차 목표로 잡았습니다.
-* **교체 가능한 경계**: `Stage 7`의 `CouponRepository` 인터페이스처럼 저장소를 인터페이스 뒤에 숨겼기 때문에, 추후 PostgreSQL/Redis 구현체로 확장할 때 비즈니스 로직(`Service`)을 건드리지 않고 어댑터만 추가할 수 있습니다.
+### ADR-001: 왜 `@backend-visual-lab/shared`로 계약과 QA 규칙을 분리했는가?
+- **단일 진실 원천(Single Source of Truth)**: 서버와 프론트엔드가 Blueprint DTO를 각자 복제해 두면 필드 추가·변경 시 조용히 불일치가 발생합니다.
+- **테스트와 CI의 동일 규칙 보장**: `ui-quality-rules.ts`를 `shared`에 두어 Vitest 단위 테스트와 Playwright CI 실브라우저 게이트가 **완전히 동일한 판정 함수**를 import합니다.
+
+### ADR-002: 왜 `createApp(db, options)`로 DB와 설정을 외부 주입(DI)했는가?
+- **운영/테스트/CI 완전 격리**: [index.ts](../server/src/index.ts)는 환경변수 기반 파일 DB(`DB_PATH`), Vitest는 `:memory:` SQLite, Playwright E2E 게이트는 임시 DB + 임시 포트를 각각 주입합니다.
+- **단일 포트 프로덕션 서빙**: `STATIC_WEB_DIR`에 빌드된 `web/dist`가 존재하면 서버가 `/assets/*`와 SPA fallback을 함께 서빙하되, `/api/*` 미존재 경로는 항상 구조화된 JSON `404 NOT_FOUND`를 반환합니다.
+
+### ADR-003: 왜 로컬 0마찰(`node:sqlite`)과 프로덕션 `Dockerfile`을 모두 제공하는가?
+- **학습 진입 장벽 최소화**: 처음 실행할 때는 Docker 없이 `npm install && npm run dev`로 10초 만에 실제 서버·DB를 체험합니다.
+- **실전 배포 기준 증명**: 동시에 멀티스테이지 `Dockerfile`(non-root `node` 사용자, `/api/health` HEALTHCHECK, `SIGTERM` Graceful Shutdown)과 `docker-compose.yml`을 제공해 Step 6 DevOps 기준을 레포 스스로 증명합니다.
 
 ### ADR-004: 언제 4계층으로 나누고, 언제 나누지 않는가?
-* **Stage 0~5**: 학습자가 한 화면에서 요청→SQL 흐름을 직관적으로 따라가야 하므로 의도적으로 단순 라우터 구조를 택했습니다.
-* **Stage 7**: 비즈니스 규칙(할인율·최소주문·중복 검사)과 저장소 교체(SQLite ↔ In-Memory)가 필요한 실무 상황을 가정해 `Middleware → Controller → Service → Repository`로 정석 분리했습니다.
+- **Stage 0~5**: 학습자가 한 파일에서 요청→SQL 흐름을 직관적으로 따라가야 하므로 의도적으로 단순 라우터 구조를 택했습니다.
+- **Stage 7**: 비즈니스 규칙(할인율·최소주문·중복 검사)과 저장소 교체(SQLite ↔ In-Memory)가 필요한 실무 상황을 가정해 `Middleware → Controller → Service → Repository`로 정석 분리했습니다.
 
-### ADR-005: 왜 Bottom-Up 실습(Stage 0~7)에 Top-Down 실전 설계 스튜디오(`Blueprints`)를 결합했는가?
-* **단편 지식 → 실전 설계력 전환**: HTTP·인덱스·락·멱등성·캐시를 따로 배워도 "쇼핑몰 만들어줘", "간단한 게임 만들어줘" 같은 실제 요구사항 앞에서 무엇을 먼저 고르고 무엇을 빼야 할지 막막합니다.
-* **요구사항 기반 규칙 엔진**: `server/src/stages/blueprints/evaluator.ts`가 4대 도메인(쇼핑몰·결제/송금·미니게임·토스급 대형 핀테크)의 요구사항 조합을 평가해 **MVP(3개 노드) → 성장기 → 대규모 분산 아키텍처**로의 진화, 트레이드오프, 핵심 DB 스키마, 치명적 함정과 Stage 0~7 실습 딥링크를 1:1로 연결합니다.
+### ADR-005: 왜 CI/CD에 29개 화면 Headless Chromium UI/UX 게이트를 포함했는가?
+- `lint · typecheck · build · test`만으로는 SVG 라벨-노드 겹침, 텍스트 잘림, 경쟁 Primary CTA, 모바일 가로 넘침, 런타임 콘솔 에러를 잡을 수 없습니다.
+- `.github/workflows/ci.yml`의 `browser-ui-gate` 잡이 매 push/PR마다 실제 프로덕션 빌드를 띄우고 29개 화면을 검증하며, 실패 시 스크린샷 아티팩트를 자동 업로드합니다.

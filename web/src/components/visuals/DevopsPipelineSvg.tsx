@@ -1,11 +1,7 @@
+import type { DevopsStageSpec } from '@backend-visual-lab/shared';
 import { useState } from 'react';
 
-export interface DevopsStageItem {
-  stage: string;
-  toolExample: string;
-  whatItChecks: string;
-  failureAction: string;
-}
+export type DevopsStageItem = DevopsStageSpec;
 
 interface DevopsPipelineSvgProps {
   stages: DevopsStageItem[];

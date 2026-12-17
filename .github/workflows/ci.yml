@@ -6,9 +6,16 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
-    name: Typecheck, Build & Integration Tests (Node 22)
+    name: Code Quality, Build & Integration Tests (Node 22)
     runs-on: ubuntu-latest
 
     steps:
@@ -21,17 +28,52 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install workspace dependencies
         run: npm ci
 
-      - name: Strict ESLint code quality check (0 warnings)
+      - name: Strict ESLint code quality check (0 warnings, all workspaces & scripts)
         run: npm run lint
 
-      - name: Strict TypeScript typecheck (server & web)
+      - name: Strict TypeScript typecheck (shared, server & web)
         run: npm run typecheck
 
-      - name: Production build (server & web)
+      - name: Production build (shared, server & web)
         run: npm run build
 
-      - name: Run real SQLite/Hono integration tests (Vitest)
+      - name: Run real SQLite/Hono integration & quality-rule tests (Vitest)
         run: npm test
+
+  browser-ui-gate:
+    name: Headless Chromium 29-View UI/UX & E2E Gate
+    needs: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build production server and web bundle
+        run: npm run build
+
+      - name: Run 29-view desktop/mobile UI/UX & E2E gate against production server
+        run: npm run qa:ui
+
+      - name: Upload failure screenshots on regression
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-ui-failure-screenshots
+          path: artifacts/qa-failures
+          if-no-files-found: ignore

@@ -1,15 +1,7 @@
-export type ArchitectureStyleId = 'layered' | 'modular-monolith' | 'hexagonal' | 'event-msa';
+import type { ArchitectureStyleComparison, ArchitectureStyleId } from '@backend-visual-lab/shared';
 
-export interface ArchitectureStyleItem {
-  id: ArchitectureStyleId;
-  name: string;
-  metaphor: string;
-  teamAndScale: string;
-  bestWhen: string;
-  avoidWhen: string;
-  pros: string;
-  cons: string;
-}
+export type { ArchitectureStyleId };
+export type ArchitectureStyleItem = ArchitectureStyleComparison;
 
 interface ArchitectureDecisionSvgProps {
   domainTitle: string;

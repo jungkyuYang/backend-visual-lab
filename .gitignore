@@ -1,5 +1,9 @@
 node_modules/
 dist/
+shared/dist/
+server/dist/
+web/dist/
+artifacts/
 server/data/*.db
 server/data/*.db-wal
 server/data/*.db-shm

@@ -1,12 +1,16 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-import { createApp } from '../app.js';
-import { createDatabase, type LabDatabase } from '../db/sqlite.js';
 import {
   boxesOverlap,
   evaluateUiQualitySnapshot,
+  type ApiErrorResponse,
+  type HealthResponse,
   type ScreenSnapshotInput,
-} from '../quality/ui-quality-rules.js';
+} from '@backend-visual-lab/shared';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { createApp } from '../app.js';
+import { loadServerConfig } from '../config/env.js';
+import { createDatabase, type LabDatabase } from '../db/sqlite.js';
+import { AppError } from '../http/errors.js';
 
 function makeCleanSnapshot(overrides: Partial<ScreenSnapshotInput> = {}): ScreenSnapshotInput {
   return {
@@ -39,7 +43,12 @@ describe('UI/UX Structural Quality Gate Rules (Failure + Clean Cases)', () => {
     const violations = evaluateUiQualitySnapshot(
       makeCleanSnapshot({
         labels: [
-          { selector: '.bp-stepper-title', text: 'REST·gRPC·SSE·WS', scrollWidth: 142, clientWidth: 96 },
+          {
+            selector: '.bp-stepper-title',
+            text: 'REST·gRPC·SSE·WS',
+            scrollWidth: 142,
+            clientWidth: 96,
+          },
         ],
       }),
     );
@@ -86,25 +95,60 @@ describe('UI/UX Structural Quality Gate Rules (Failure + Clean Cases)', () => {
   });
 });
 
-describe('Centralized Server Error & 404 Handling', () => {
+describe('Server Architecture: Config, Security Headers, Request-ID & Centralized Errors', () => {
   let db: LabDatabase;
   let app: ReturnType<typeof createApp>;
 
   beforeAll(() => {
     db = createDatabase(':memory:');
-    app = createApp(db);
+    app = createApp(db, { environment: 'test', logRequests: false });
+    app.get('/api/test-domain-error', () => {
+      throw new AppError(409, 'CONFLICT', '테스트 충돌 오류', { reason: 'duplicate' });
+    });
   });
 
   afterAll(() => {
     db.close();
   });
 
-  it('returns structured JSON 404 NOT_FOUND for unknown API routes', async () => {
+  it('validates PORT env var and rejects invalid values', () => {
+    expect(loadServerConfig({ PORT: '4500', NODE_ENV: 'production' }).port).toBe(4500);
+    expect(() => loadServerConfig({ PORT: 'not-a-port' })).toThrow(/Invalid PORT/);
+    expect(() => loadServerConfig({ PORT: '99999' })).toThrow(/Invalid PORT/);
+  });
+
+  it('attaches X-Request-Id and security headers on /api/health', async () => {
+    const res = await app.request('/api/health', {
+      headers: { 'x-request-id': 'req-trace-01' },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-request-id')).toBe('req-trace-01');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+
+    const body = (await res.json()) as HealthResponse;
+    expect(body.ok).toBe(true);
+    expect(body.environment).toBe('test');
+    expect(body.stages).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('returns structured JSON 404 NOT_FOUND with requestId for unknown API routes', async () => {
     const res = await app.request('/api/does-not-exist');
     expect(res.status).toBe(404);
-    const body = (await res.json()) as { ok: boolean; code: string; message: string };
+    const body = (await res.json()) as ApiErrorResponse;
     expect(body.ok).toBe(false);
     expect(body.code).toBe('NOT_FOUND');
+    expect(body.requestId).toBeTruthy();
     expect(body.message).toContain('/api/does-not-exist');
+  });
+
+  it('maps typed AppError cleanly without leaking stack traces', async () => {
+    const res = await app.request('/api/test-domain-error');
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as ApiErrorResponse;
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('CONFLICT');
+    expect(body.details).toEqual({ reason: 'duplicate' });
+    expect(body.requestId).toBeTruthy();
   });
 });

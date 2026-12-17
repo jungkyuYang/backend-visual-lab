@@ -3,13 +3,14 @@
 [![CI](https://github.com/jungkyuYang/backend-visual-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/jungkyuYang/backend-visual-lab/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Docker](https://img.shields.io/badge/Docker-Multi--Stage-2496ED?logo=docker&logoColor=white)](./Dockerfile)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 > **"초등학생도 이해할 수 있게 설명할 수 있어야 진짜 내 지식이다."** (파인만 기법)
 
 백엔드 지식 0에서 시작해 **① 실전 서비스 6종(쇼핑몰·결제·게임·토스급·채팅/SNS·티켓팅)을 6단계 순서대로 직접 설계**하고, **② 실제 Node.js + Hono + SQLite 서버에서 장애를 직접 터뜨리고 고치며 시니어 수준의 백엔드 아키텍처까지 체화**하기 위해 만든 인터랙티브 시각화 플랫폼입니다.
 
-가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **실제 서버 + 실제 DB + 15종 데이터 연동 SVG 시각화 모델 + 엄격 ESLint/TypeScript + 29개 통합 테스트**로 동작합니다.
+가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **3-워크스페이스 단방향 의존성(`shared ← server / web / e2e`) + 실제 서버·DB + 15종 데이터 연동 SVG 모델 + 5-Gate CI/CD(ESLint · TypeScript · Build · 38개 통합/규칙 테스트 · 29개 화면 Headless Chromium UI/UX 게이트)**로 동작합니다.
 
 ---
 
@@ -23,9 +24,10 @@
 
 ---
 
-## 빠른 실행 (Docker 없이 10초 실행)
+## 빠른 실행
 
-- **요구사항**: Node.js `>= 22.5` (내장 `node:sqlite` 사용 — 별도 네이티브 빌드·Docker 불필요)
+### 1) 로컬 개발 (Docker 없이 10초 실행)
+- **요구사항**: Node.js `>= 22.5` (내장 `node:sqlite` 사용 — 별도 네이티브 빌드 불필요)
 
 ```bash
 npm install
@@ -34,20 +36,37 @@ npm run dev
 
 - **시각화 웹 UI**: `http://localhost:5173`
 - **실제 백엔드 API 서버**: `http://localhost:4000` (`/api/health`)
-- **전체 통합 테스트 (29 tests)**: `npm test`
-- **전체 코드 품질·타입·빌드·테스트**: `npm run lint && npm run typecheck && npm run build && npm test`
+
+### 2) 프로덕션 단일 서버 / Docker 실행
+```bash
+# Node.js 단일 서버 (빌드된 web/dist + /api/* 동시 서빙)
+npm run build && npm start
+
+# 또는 Docker Compose (멀티스테이지 Node 22 non-root 컨테이너 + SQLite 볼륨)
+docker compose up --build
+```
+
+### 3) 5-Gate 전체 품질·E2E 검증 (로컬 = GitHub Actions CI 동일 기준)
+```bash
+npm run qa:all
+# = npm run lint (--max-warnings 0, 전 워크스페이스 & scripts)
+# + npm run typecheck (shared · server · web)
+# + npm run build (shared · server · web)
+# + npm test (Vitest 38개 통합·계약·UI 규칙 테스트)
+# + npm run qa:ui (실프로덕션 빌드 기동 + Headless Chromium 29개 데스크톱/모바일 화면 게이트)
+```
 
 ---
 
 ## 처음 보는 분을 위한 4-파트 학습 흐름 (STEP A → D)
 
-> 이 프로젝트의 계층 분리 기준·DI 테스트 격리·ADR은 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)에 정리되어 있습니다.
+> 이 프로젝트의 3-워크스페이스 의존성 분리·DI 테스트 격리·ADR은 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)에 정리되어 있습니다.
 
 ### STEP A · 여기서 시작! (큰 그림 & 실전 설계 — Top-Down)
 
 | 메뉴 | 핵심 내용 | 시각화 모델 |
 | :--- | :--- | :--- |
-| **1. 실전 설계 가이드 (6단계 따라하기)** | **쇼핑몰 · 결제/송금 · 웹 게임 · 토스급 핀테크 · 실시간 채팅/SNS · 콘서트 티켓팅/예약** 6대 사례를 `1. 서비스·비유 → 2. 요구사항·흐름도 → 3. 아키텍처·패턴 기준 → 4. DB(ERD)·실전 SQL → 5. 치명적 함정·방어책 → 6. 스택·Scale-Up/Out·맨땅 DevOps·30초 퀴즈(18문항)` 순서대로 학습 (`1단계씩 따라가기` / `6단계 전체 보기` 지원 + 사이드바 학습 진도 트래커) | 요구사항 연동 변형 SVG · 아키텍처 스펙트럼 SVG · ERD 관계도 SVG · Scale-Up/Out SVG · CI/CD 롤백 파이프라인 SVG |
+| **1. 실전 설계 가이드 (6단계 따라하기)** | **쇼핑몰 · 결제/송금 · 웹 게임 · 토스급 핀테크 · 실시간 채팅/SNS · 콘서트 티켓팅/예약** 6대 사례를 `1. 서비스·비유 → 2. 요구사항·흐름도 → 3. 아키텍처·패턴 기준 → 4. DB(ERD)·실전 SQL → 5. 치명적 함정·방어책 → 6. 스택·Scale-Up/Out·맨땅 DevOps·30초 퀴즈(18문항)` 순서대로 학습 (`1단계씩 따라가기` / `6단계 전체 보기` + 사이드바 학습 진도 트래커) | 요구사항 연동 변형 SVG · 아키텍처 스펙트럼 SVG · ERD 관계도 SVG · Scale-Up/Out SVG · CI/CD 롤백 파이프라인 SVG |
 | **2. 전체 흐름 지도 (Overview)** | 사용자가 버튼 1번을 누를 때 `429 Rate Limit → CORS/Loop → 401 JWT → 4-Layer DI → 멱등성 → 캐시 → 트랜잭션 락 → B-Tree DB → Pub/Sub`까지 흐르는 10단계 패킷 여정 | 실시간 패킷 이동 토폴로지 SVG |
 | **3. 필수 개념·패턴 도감 (Field Guide)** | **MVC → 3-Layer → Hexagonal 진화**, **GoF 백엔드 핵심 6패턴**, **ORM vs Raw SQL & N+1 쿼리 폭탄**, **REST · GraphQL · gRPC · SSE · WebSocket**, **Session · JWT · OAuth 2.0**, **DDD(Entity/VO/Aggregate) & DTO 분리** | MVC→Hexagonal 진화 SVG · 5대 통신 프로토콜 비교 SVG |
 
@@ -68,6 +87,6 @@ npm run dev
 
 ## 핵심 엔지니어링 기준
 
-1. **Top-Down + Bottom-Up 결합**: 실전 설계 스튜디오의 모든 함정·패턴·노드에서 클릭 1번으로 해당 `Stage 0~7` 라이브 실습으로 바로 이동합니다.
-2. **Strict TypeScript**: `server`, `web` 모두 `"strict": true`, `"noUncheckedIndexedAccess": true` 0 에러 유지.
-3. **운영/테스트 DB 완전 격리**: 운영 실행은 `server/data/lab.db`, Vitest 통합 테스트 29건은 `:memory:` SQLite를 DI 주입해 부작용 없이 2~3초 내 전수 검증합니다.
+1. **단일 진실 원천 (3-Workspace DAG)**: `@backend-visual-lab/shared`에 DTO·API 에러 계약·UI 품질 규칙을 집중해 `server`, `web`, `scripts` 간 중복 타입과 규칙 드리프트를 0으로 제거했습니다.
+2. **운영 수준 서버 가드레일**: 환경변수 유효성 검증(`config/env.ts`), `X-Request-Id` 추적 및 보안 헤더 미들웨어, `AppError` 기반 중앙 에러 처리, `SIGINT/SIGTERM` Graceful Shutdown, 멀티스테이지 non-root `Dockerfile`을 갖췄습니다.
+3. **5-Gate CI/CD (로컬 = 원격 동일 검증)**: GitHub Actions에서 `lint(--max-warnings 0) · typecheck · build · Vitest 38건` 통과 후 **실제 프로덕션 서버 + Headless Chromium으로 29개 화면의 UI/UX 구조 결함(오버플로·잘림·CTA 경쟁·SVG 겹침·콘솔 에러)을 0건 검증**합니다.

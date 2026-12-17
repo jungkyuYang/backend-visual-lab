@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+**/dist
+server/data
+artifacts
+.git
+.github
+docs/images
+*.log
+.DS_Store

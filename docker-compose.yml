@@ -1,0 +1,19 @@
+services:
+  backend-visual-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DB_PATH: /app/data/lab.db
+      STATIC_WEB_DIR: /app/web/dist
+      CORS_ORIGIN: "*"
+    volumes:
+      - lab_sqlite_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  lab_sqlite_data:

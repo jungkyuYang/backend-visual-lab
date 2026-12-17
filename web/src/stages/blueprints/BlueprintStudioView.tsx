@@ -1,32 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  Blocks,
   Building2,
   Check,
   CheckCircle2,
   Compass,
-  Copy,
   CreditCard,
-  Database,
   Gamepad2,
   LayoutList,
   MessageSquare,
-  ShieldCheck,
   ShoppingBag,
   Sparkles,
-  Terminal,
   Ticket,
 } from 'lucide-react';
 
-import {
-  ArchitectureDecisionSvg,
-  type ArchitectureStyleId,
-} from '../../components/visuals/ArchitectureDecisionSvg';
+import type { ArchitectureStyleId } from '../../components/visuals/ArchitectureDecisionSvg';
 import { BlueprintTopologySvg } from '../../components/visuals/BlueprintTopologySvg';
-import { ErdModelSvg } from '../../components/visuals/ErdModelSvg';
+import { BlueprintStep3PatternsPanel } from './BlueprintStep3PatternsPanel';
+import { BlueprintStep4DatabasePanel } from './BlueprintStep4DatabasePanel';
+import { BlueprintStep5RisksPanel } from './BlueprintStep5RisksPanel';
 import { BlueprintStep6Panel } from './BlueprintStep6Panel';
 import {
   GUIDE_STEPS,
@@ -89,7 +82,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
       setEnabledReqs(data.evaluation.enabledRequirements);
       setError(null);
     } catch {
-      setError('백엔드 Blueprint 평가 서버(localhost:4000)에 연결하지 못했습니다.');
+      setError('백엔드 Blueprint 평가 서버에 연결하지 못했습니다.');
     } finally {
       setLoading(false);
     }
@@ -111,7 +104,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
         }
       } catch {
         if (!active) return;
-        setError('백엔드 Blueprint 목록 API(localhost:4000)에 연결하지 못했습니다.');
+        setError('백엔드 Blueprint 목록 API에 연결하지 못했습니다.');
         setLoading(false);
       }
     })();
@@ -163,14 +156,16 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
     );
   };
 
-  const handleCopySql = async (id: string, sql: string) => {
-    try {
-      await navigator.clipboard.writeText(sql);
-      setCopiedSqlId(id);
-      window.setTimeout(() => setCopiedSqlId((prev) => (prev === id ? null : prev)), 1800);
-    } catch {
-      // Clipboard unavailable in non-HTTPS contexts
-    }
+  const handleCopySql = (id: string, sql: string) => {
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(sql);
+        setCopiedSqlId(id);
+        window.setTimeout(() => setCopiedSqlId((prev) => (prev === id ? null : prev)), 1800);
+      } catch {
+        // Clipboard unavailable in non-HTTPS contexts
+      }
+    })();
   };
 
   const selectedNode =
@@ -323,7 +318,9 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             <section id="blueprint-step-1" className="section-card">
               <div className="section-head">
                 <div>
-                  <div className="section-step">STEP 1 / 6 · 먼저 무엇을 만들지 고르고 성격을 파악합니다</div>
+                  <div className="section-step">
+                    STEP 1 / 6 · 먼저 무엇을 만들지 고르고 성격을 파악합니다
+                  </div>
                   <h3 className="section-title">
                     도메인 6가지 중 하나를 고르세요 — 성격이 다르면 설계도 완전히 달라집니다
                   </h3>
@@ -387,8 +384,8 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                     {evaluation.domain.title} — 요구사항을 켜고 끄며 설계도 변화를 직접 보세요
                   </h3>
                   <p className="section-desc">
-                    처음엔 <strong>🌱 MVP 최소(3개 박스)</strong>로 시작하고, 실제 요구사항이
-                    생길 때만 캐시·락·큐를 붙입니다. 버튼을 눌러 차이를 비교해보세요!
+                    처음엔 <strong>🌱 MVP 최소(3개 박스)</strong>로 시작하고, 실제 요구사항이 생길
+                    때만 캐시·락·큐를 붙입니다. 버튼을 눌러 차이를 비교해보세요!
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -488,7 +485,8 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                   <CheckCircle2 size={18} color="#059669" />
                   <div>
                     <strong>
-                      MVP 황금률: &ldquo;아직 일어나지 않은 트래픽 때문에 미리 복잡하게 만들지 마세요!&rdquo;
+                      MVP 황금률: &ldquo;아직 일어나지 않은 트래픽 때문에 미리 복잡하게 만들지
+                      마세요!&rdquo;
                     </strong>
                     <p>
                       요구사항이 단순할 땐 <code>클라이언트 → API 서버 → DB</code> 3개 박스로
@@ -534,287 +532,33 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
           )}
 
           {/* STEP 3 */}
-          {showStep(3) && (() => {
-            const ap = evaluation.engineering.architectureAndPatterns;
-            const inspectedId = selectedStyleId ?? ap.recommendedStyleId;
-            const inspectedStyle =
-              ap.styleComparisons.find((s) => s.id === inspectedId) ?? ap.styleComparisons[0];
-
-            return (
-              <section id="blueprint-step-3" className="section-card">
-                <div className="section-head">
-                  <div>
-                    <div className="section-step">
-                      STEP 3 / 6 · 코드를 담을 큰 틀(아키텍처)과 디자인 패턴을 선정합니다
-                    </div>
-                    <h3 className="section-title">
-                      {evaluation.domain.title} — 어떤 아키텍처와 패턴을 써야 안 망할까요?
-                    </h3>
-                    <p className="section-desc">
-                      유행 따라 고르지 않고, <strong>팀 규모·외부 연동·트래픽 격리</strong>{' '}
-                      기준으로 딱 맞는 아키텍처와 4가지 필수 패턴을 고릅니다.
-                    </p>
-                  </div>
-                </div>
-
-                <ArchitectureDecisionSvg
-                  domainTitle={evaluation.domain.title}
-                  recommendedStyleId={ap.recommendedStyleId}
-                  styles={ap.styleComparisons}
-                  selectedStyleId={inspectedId}
-                  onSelectStyle={(id) => setSelectedStyleId(id)}
-                />
-
-                <div className="bp-metaphor-box" style={{ marginTop: '14px' }}>
-                  <p className="bp-metaphor-quote">
-                    ⭐ 왜 {evaluation.domain.title}에는 이 아키텍처를 추천할까?
-                  </p>
-                  <p className="bp-metaphor-text">{ap.recommendedReason}</p>
-                  <div className="bp-essence-row">
-                    <span>
-                      <strong>🔄 다음 단계로 전환하는 시점:</strong> {ap.nextMigrationTrigger}
-                    </span>
-                  </div>
-                </div>
-
-                {inspectedStyle && (
-                  <div className="bp-style-inspector">
-                    <div className="bp-style-inspector-head">
-                      <div>
-                        <span className="bp-added-chip" style={{ marginRight: '8px' }}>
-                          {inspectedStyle.id === ap.recommendedStyleId
-                            ? '⭐ 현재 도메인 추천'
-                            : '비교 중인 스타일'}
-                        </span>
-                        <strong>{inspectedStyle.name}</strong>
-                        <span className="bp-node-sub"> · {inspectedStyle.teamAndScale}</span>
-                      </div>
-                      <span className="bp-req-tag">비유: {inspectedStyle.metaphor}</span>
-                    </div>
-
-                    <div className="bp-sql-notes" style={{ marginTop: '10px' }}>
-                      <div className="bp-sql-note ok">
-                        <strong>✅ 언제 고르는 게 정답인가?</strong>
-                        <p style={{ margin: '4px 0 0' }}>{inspectedStyle.bestWhen}</p>
-                        <p style={{ margin: '6px 0 0' }}>
-                          <strong>장점:</strong> {inspectedStyle.pros}
-                        </p>
-                      </div>
-                      <div className="bp-sql-note warn">
-                        <strong>🚫 언제 쓰면 독이 되는가?</strong>
-                        <p style={{ margin: '4px 0 0' }}>{inspectedStyle.avoidWhen}</p>
-                        <p style={{ margin: '6px 0 0' }}>
-                          <strong>단점/비용:</strong> {inspectedStyle.cons}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
-                  <Blocks size={15} /> {evaluation.domain.title} 필수 디자인 패턴 4종 (언제 쓰고 언제 참을까?)
-                </h4>
-
-                <div className="bp-pattern-grid">
-                  {ap.designPatterns.map((pat) => (
-                    <div key={pat.id} className="bp-pattern-card">
-                      <div className="bp-decision-head">
-                        <div>
-                          <span className="bp-pattern-cat">{pat.category}</span>
-                          <div className="bp-pattern-title">{pat.name}</div>
-                        </div>
-                        {pat.relatedStageId !== undefined && (
-                          <button
-                            type="button"
-                            className="btn sm"
-                            onClick={() => onSelectStage(pat.relatedStageId!)}
-                          >
-                            Stage {pat.relatedStageId} 실습 <ArrowRight size={12} />
-                          </button>
-                        )}
-                      </div>
-                      <div className="bp-pattern-metaphor">🧒 비유: {pat.metaphor}</div>
-                      <div className="bp-pattern-block ok">
-                        <strong>✅ 정확한 도입 기준</strong>
-                        <p>{pat.whenToUse}</p>
-                      </div>
-                      <div className="bp-pattern-block blue">
-                        <strong>⚡ Before → After (왜 더 좋은가?)</strong>
-                        <p>{pat.beforeAfter}</p>
-                      </div>
-                      <div className="bp-pattern-block warn">
-                        <strong>🚫 쓰면 안 되는 과설계 경고</strong>
-                        <p>{pat.avoidWhen}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {renderStepFooter(3)}
-              </section>
-            );
-          })()}
+          {showStep(3) && (
+            <BlueprintStep3PatternsPanel
+              evaluation={evaluation}
+              selectedStyleId={selectedStyleId}
+              onSelectStyle={setSelectedStyleId}
+              onSelectStage={onSelectStage}
+              footer={renderStepFooter(3)}
+            />
+          )}
 
           {/* STEP 4 */}
           {showStep(4) && (
-            <section id="blueprint-step-4" className="section-card">
-              <div className="section-head">
-                <div>
-                  <div className="section-step">
-                    STEP 4 / 6 · 데이터를 담을 DB 테이블(ERD)과 핵심 SQL을 설계합니다
-                  </div>
-                  <h3 className="section-title">
-                    {evaluation.domain.title} — 테이블은 어떻게 나누고 SQL은 어떻게 짤까요?
-                  </h3>
-                  <p className="section-desc">
-                    DB 설계가 잘못되면 나중에 서버 코드를 아무리 고쳐도 버그가 계속 터집니다.
-                    ERD 관계도와 실무 핵심 SQL 3가지를 먼저 눈으로 익히세요.
-                  </p>
-                </div>
-              </div>
-
-              <ErdModelSvg
-                tables={evaluation.engineering.erdTables}
-                relations={evaluation.engineering.erdRelations}
-                domainTitle={evaluation.domain.title}
-              />
-
-              <h4 className="bp-subhead" style={{ marginTop: '18px' }}>
-                <Database size={15} /> 핵심 테이블 설계 이유
-              </h4>
-              <div className="bp-schema-grid">
-                {evaluation.domain.schemas.map((schema) => (
-                  <div key={schema.tableName} className="bp-schema-card">
-                    <div className="bp-schema-name">{schema.tableName}</div>
-                    <div className="bp-schema-purpose">{schema.purpose}</div>
-                    <ul className="bp-schema-cols">
-                      {schema.columns.map((col) => (
-                        <li key={col}>
-                          <code>{col}</code>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="bp-schema-note">
-                      <strong>💡 설계 포인트:</strong> {schema.keyDesignNote}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
-                <Terminal size={15} /> 실무에서 바로 쓰는 핵심 DDL · 트랜잭션 · 감사 SQL
-              </h4>
-              <div className="bp-sql-list">
-                {evaluation.engineering.sqlExamples.map((item) => (
-                  <div key={item.id} className="bp-sql-card">
-                    <div className="bp-sql-head">
-                      <div>
-                        <span className={`bp-sql-kind ${item.kind.toLowerCase()}`}>{item.kind}</span>
-                        <strong>{item.title}</strong>
-                        <p className="bp-sql-purpose">{item.purpose}</p>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn sm"
-                        style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                        onClick={() => void handleCopySql(item.id, item.sql)}
-                      >
-                        {copiedSqlId === item.id ? (
-                          <>
-                            <Check size={12} /> 복사됨
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} /> SQL 복사
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <pre className="bp-sql-code">
-                      <code>{item.sql}</code>
-                    </pre>
-
-                    <div className="bp-sql-notes">
-                      <div className="bp-sql-note ok">
-                        <strong>🧒 초등학생 비유 해설:</strong> {item.kidExplanation}
-                      </div>
-                      <div className="bp-sql-note warn">
-                        <strong>🚨 절대 금지 안티패턴:</strong> {item.antiPatternWarning}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {renderStepFooter(4)}
-            </section>
+            <BlueprintStep4DatabasePanel
+              evaluation={evaluation}
+              copiedSqlId={copiedSqlId}
+              onCopySql={handleCopySql}
+              footer={renderStepFooter(4)}
+            />
           )}
 
           {/* STEP 5 */}
           {showStep(5) && (
-            <section id="blueprint-step-5" className="section-card">
-              <div className="section-head">
-                <div>
-                  <div className="section-step">
-                    STEP 5 / 6 · 출시 전 반드시 막아야 할 치명적 사고를 점검합니다
-                  </div>
-                  <h3 className="section-title">
-                    {evaluation.domain.title} — 초보자가 꼭 터뜨리는 사고 4가지와 해결법
-                  </h3>
-                  <p className="section-desc">
-                    오른쪽 파란 버튼을 누르면 실제 로컬 서버·SQLite에서 그 장애를 직접 터뜨려보고
-                    고치는 실습으로 즉시 이동합니다.
-                  </p>
-                </div>
-              </div>
-
-              <div className="bp-risk-list">
-                {evaluation.risks.map((risk) => (
-                  <div
-                    key={risk.id}
-                    className={`bp-risk-card ${risk.amplified ? 'amplified' : ''}`}
-                  >
-                    <div className="bp-risk-col trap">
-                      <div className="bp-risk-badge-row">
-                        <span className="bp-severity-badge">
-                          <AlertTriangle size={12} />{' '}
-                          {risk.severity === 'critical'
-                            ? '치명적 사고 (CRITICAL)'
-                            : '주요 함정 (HIGH)'}
-                        </span>
-                        {risk.amplified && (
-                          <span className="bp-amplified-badge">🔥 현재 요구사항에서 즉시 발생</span>
-                        )}
-                      </div>
-                      <h4>{risk.trapTitle}</h4>
-                      <p>{risk.whatGoesWrong}</p>
-                    </div>
-
-                    <div className="bp-risk-col defense">
-                      <div className="bp-risk-badge-row">
-                        <span className="bp-defense-badge">
-                          <ShieldCheck size={12} /> 반드시 처리할 것 (MUST HANDLE)
-                        </span>
-                      </div>
-                      <h4>{risk.mustHandleTitle}</h4>
-                      <p>{risk.mustHandleDetail}</p>
-                      <div style={{ marginTop: '10px' }}>
-                        <button
-                          type="button"
-                          className="btn sm primary"
-                          onClick={() => onSelectStage(risk.relatedStageId)}
-                        >
-                          {risk.relatedStageLabel} <ArrowRight size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {renderStepFooter(5)}
-            </section>
+            <BlueprintStep5RisksPanel
+              evaluation={evaluation}
+              onSelectStage={onSelectStage}
+              footer={renderStepFooter(5)}
+            />
           )}
 
           {/* STEP 6 */}

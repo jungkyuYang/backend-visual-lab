@@ -1,25 +1,8 @@
-export interface ErdColumnItem {
-  name: string;
-  type: string;
-  key?: 'PK' | 'FK' | 'UQ' | 'IDX';
-}
+import type { ErdColumnSpec, ErdRelation, ErdTableBox } from '@backend-visual-lab/shared';
 
-export interface ErdTableItem {
-  id: string;
-  tableName: string;
-  roleLabel: string;
-  x: number;
-  y: number;
-  columns: ErdColumnItem[];
-}
-
-export interface ErdRelationItem {
-  id: string;
-  fromTableId: string;
-  toTableId: string;
-  cardinality: '1:N' | '1:1' | 'N:1' | 'ASYNC';
-  label: string;
-}
+export type ErdColumnItem = ErdColumnSpec;
+export type ErdTableItem = ErdTableBox;
+export type ErdRelationItem = ErdRelation;
 
 interface ErdModelSvgProps {
   tables: ErdTableItem[];

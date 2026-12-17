@@ -1,190 +1,32 @@
-import type { ArchitectureStyleId, ArchitectureStyleItem } from '../../components/visuals/ArchitectureDecisionSvg';
-import type { BlueprintEdgeItem, BlueprintNodeItem } from '../../components/visuals/BlueprintTopologySvg';
-import type { DevopsStageItem } from '../../components/visuals/DevopsPipelineSvg';
-import type { ErdRelationItem, ErdTableItem } from '../../components/visuals/ErdModelSvg';
+import type { DomainId } from '@backend-visual-lab/shared';
 
-export type DomainId =
-  | 'ecommerce'
-  | 'payment'
-  | 'minigame'
-  | 'toss-scale'
-  | 'chat-sns'
-  | 'booking';
+export type {
+  ArchitectQuizQuestion as ArchitectQuizItem,
+  ArchitectureDecisionDelta,
+  ArchitectureStyleComparison as ArchitectureStyleItem,
+  ArchitectureStyleId,
+  BlueprintEvaluation,
+  BottleneckRecipe,
+  DesignPatternCriteria as DesignPatternItem,
+  DevopsStageSpec as DevopsStageItem,
+  DomainEngineeringPack,
+  DomainId,
+  DomainSummary,
+  ErdColumnSpec as ErdColumnItem,
+  ErdRelation as ErdRelationItem,
+  ErdTableBox as ErdTableItem,
+  EvaluatedEdge as BlueprintEdgeItem,
+  EvaluatedNode as BlueprintNodeItem,
+  EvaluatedRisk,
+  RequirementSummary as RequirementOption,
+  ScalePhaseSpec,
+  SqlQueryExample,
+  TableSchemaSpec,
+  TechStackChoice,
+} from '@backend-visual-lab/shared';
 
 export type GuideStep = 1 | 2 | 3 | 4 | 5 | 6;
 export type ViewMode = 'guided' | 'all';
-
-export interface RequirementOption {
-  id: string;
-  label: string;
-  shortTag: string;
-  userPromptQuote: string;
-  whyItChangesDesign: string;
-  addedComponents: string[];
-  tradeOff: string;
-  relatedStageId: number;
-}
-
-export interface DomainSummary {
-  id: DomainId;
-  badge: string;
-  title: string;
-  userRequestQuote: string;
-  oneLineEssence: string;
-  readWriteRatio: string;
-  topPriority: string;
-  defaultRequirements: string[];
-  requirements: RequirementOption[];
-}
-
-export interface TableSchemaSpec {
-  tableName: string;
-  purpose: string;
-  columns: string[];
-  keyDesignNote: string;
-}
-
-export interface ScalePhaseSpec {
-  phase: string;
-  trafficLabel: string;
-  architectureSummary: string;
-  doNow: string;
-  doNotOverEngineer: string;
-}
-
-export interface EvaluatedRisk {
-  id: string;
-  severity: 'critical' | 'high';
-  trapTitle: string;
-  whatGoesWrong: string;
-  mustHandleTitle: string;
-  mustHandleDetail: string;
-  triggeredBy: string[];
-  relatedStageId: number;
-  relatedStageLabel: string;
-  amplified: boolean;
-}
-
-export interface ArchitectureDecisionDelta {
-  requirementId: string;
-  requirementLabel: string;
-  whyItChangesDesign: string;
-  addedComponents: string[];
-  tradeOff: string;
-  relatedStageId: number;
-}
-
-export interface SqlQueryExample {
-  id: string;
-  kind: 'DDL' | 'TX' | 'QUERY' | 'OPS';
-  title: string;
-  purpose: string;
-  sql: string;
-  kidExplanation: string;
-  antiPatternWarning: string;
-}
-
-export interface TechStackChoice {
-  category: string;
-  recommended: string;
-  alternatives: string;
-  selectionCriteria: string;
-  avoidMistake: string;
-}
-
-export interface BottleneckRecipe {
-  symptom: string;
-  wrongReaction: string;
-  rightPrescription: string;
-  strategy: 'Scale-Up' | 'Scale-Out' | 'DB/Cache' | 'Async/Isolate';
-}
-
-export interface DesignPatternItem {
-  id: string;
-  name: string;
-  category: '객체/코드 패턴' | '데이터/동시성 패턴' | '분산/복원력 패턴';
-  metaphor: string;
-  whenToUse: string;
-  beforeAfter: string;
-  avoidWhen: string;
-  relatedStageId?: number;
-}
-
-export interface ArchitectQuizItem {
-  id: string;
-  scenario: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-export interface DomainEngineeringPack {
-  erdTables: ErdTableItem[];
-  erdRelations: ErdRelationItem[];
-  sqlExamples: SqlQueryExample[];
-  techStack: TechStackChoice[];
-  scalingPlaybook: {
-    scaleUpSummary: string;
-    scaleOutSummary: string;
-    domainScaleStrategy: string;
-    dbScalingOrder: string[];
-    bottleneckRecipes: BottleneckRecipe[];
-  };
-  devopsPlaybook: {
-    zeroInfraHeadline: string;
-    zeroInfraSteps: Array<{
-      level: string;
-      title: string;
-      stack: string;
-      why: string;
-    }>;
-    cicdPipeline: DevopsStageItem[];
-    environmentStrategy: string;
-    zeroDowntimeDbRule: string;
-    monitoringMetrics: Array<{
-      metric: string;
-      threshold: string;
-      whyItMatters: string;
-    }>;
-    backupAndRollback: string;
-    domainSpecialRule: string;
-  };
-  architectureAndPatterns: {
-    recommendedStyleId: ArchitectureStyleId;
-    recommendedReason: string;
-    nextMigrationTrigger: string;
-    styleComparisons: ArchitectureStyleItem[];
-    designPatterns: DesignPatternItem[];
-  };
-  quiz: ArchitectQuizItem[];
-}
-
-export interface BlueprintEvaluation {
-  domain: {
-    id: DomainId;
-    badge: string;
-    title: string;
-    userRequestQuote: string;
-    oneLineEssence: string;
-    kidMetaphorTitle: string;
-    kidMetaphorDetail: string;
-    readWriteRatio: string;
-    topPriority: string;
-    schemas: TableSchemaSpec[];
-    scalePhases: ScalePhaseSpec[];
-  };
-  enabledRequirements: string[];
-  complexityTier: 'mvp-single' | 'growth-hardened' | 'distributed-scale';
-  complexityLabel: string;
-  complexitySummary: string;
-  activeNodeCount: number;
-  totalNodeCount: number;
-  nodes: BlueprintNodeItem[];
-  edges: BlueprintEdgeItem[];
-  decisions: ArchitectureDecisionDelta[];
-  risks: EvaluatedRisk[];
-  engineering: DomainEngineeringPack;
-}
 
 export const GUIDE_STEPS: ReadonlyArray<{
   step: GuideStep;

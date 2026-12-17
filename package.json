@@ -4,18 +4,21 @@
   "private": true,
   "description": "Zero-to-Senior interactive backend architecture lab — learn real HTTP, DB, concurrency, locks, idempotency, and caching with live visualization.",
   "workspaces": [
+    "shared",
     "server",
     "web"
   ],
   "scripts": {
-    "dev": "concurrently -n SERVER,WEB -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w web\"",
+    "dev": "npm run build -w shared && concurrently -n SERVER,WEB -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w web\"",
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
-    "test": "npm run test -w server",
+    "start": "node server/dist/index.js",
+    "test": "npm run build -w shared && npm run test -w server",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "build": "npm run build -w server && npm run build -w web",
-    "qa:ui": "node scripts/run-ui-gate.mjs"
+    "typecheck": "npm run build -w shared && npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w web",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w web",
+    "qa:ui": "node scripts/qa-ui-playwright.mjs",
+    "qa:all": "npm run lint && npm run typecheck && npm run build && npm test && npm run qa:ui"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -23,6 +26,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "playwright": "^1.66.0",
     "typescript-eslint": "^8.76.0"
   },
   "engines": {

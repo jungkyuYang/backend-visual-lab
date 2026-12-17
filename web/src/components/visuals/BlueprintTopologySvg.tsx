@@ -1,28 +1,7 @@
-export interface BlueprintNodeItem {
-  id: string;
-  zone: 'client' | 'edge' | 'app' | 'async' | 'data';
-  title: string;
-  subtitle: string;
-  metaphor: string;
-  alwaysOn: boolean;
-  triggeredBy: string[];
-  relatedStageId?: number;
-  x: number;
-  y: number;
-  active: boolean;
-  activatedByLabels: string[];
-}
+import type { EvaluatedEdge, EvaluatedNode } from '@backend-visual-lab/shared';
 
-export interface BlueprintEdgeItem {
-  id: string;
-  from: string;
-  to: string;
-  label: string;
-  alwaysOn: boolean;
-  triggeredBy: string[];
-  kind: 'sync' | 'async' | 'cache' | 'protect';
-  active: boolean;
-}
+export type BlueprintNodeItem = EvaluatedNode;
+export type BlueprintEdgeItem = EvaluatedEdge;
 
 interface BlueprintTopologySvgProps {
   nodes: BlueprintNodeItem[];
