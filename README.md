@@ -1,10 +1,25 @@
 # Backend Visual Lab — 0부터 시니어까지 눈으로 이해하는 백엔드 설계 & 실습실
 
+[![CI](https://github.com/jungkyuYang/backend-visual-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/jungkyuYang/backend-visual-lab/actions/workflows/ci.yml)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 > **"초등학생도 이해할 수 있게 설명할 수 있어야 진짜 내 지식이다."** (파인만 기법)
 
-백엔드 지식 0에서 시작해 **① 실전 서비스(쇼핑몰·결제·게임·토스급)를 6단계 순서대로 직접 설계**하고, **② 실제 Node.js + Hono + SQLite 서버에서 장애를 직접 터뜨리고 고치며 시니어 수준의 백엔드 아키텍처까지 체화**하기 위해 만든 인터랙티브 시각화 플랫폼입니다.
+백엔드 지식 0에서 시작해 **① 실전 서비스 6종(쇼핑몰·결제·게임·토스급·채팅/SNS·티켓팅)을 6단계 순서대로 직접 설계**하고, **② 실제 Node.js + Hono + SQLite 서버에서 장애를 직접 터뜨리고 고치며 시니어 수준의 백엔드 아키텍처까지 체화**하기 위해 만든 인터랙티브 시각화 플랫폼입니다.
 
 가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **실제 서버 + 실제 DB + 13종 데이터 연동 SVG 시각화 모델 + 29개 통합 테스트**로 동작합니다.
+
+---
+
+## 화면 미리보기 (Interactive Visual Models)
+
+| 1. 6대 실전 도메인 · 6단계 설계 가이드 | 2. 요구사항 토글 → 실시간 변형 아키텍처 SVG |
+| :---: | :---: |
+| ![6단계 실전 설계 가이드](./docs/images/01-blueprint-studio.png) | ![요구사항 연동 변형 SVG](./docs/images/02-morphing-architecture.png) |
+| **3. 실전 ERD 모델링 & 복사 가능한 핵심 SQL** | **4. 요청 1건의 10단계 End-to-End 패킷 토폴로지** |
+| ![ERD 및 실전 SQL](./docs/images/03-erd-and-sql.png) | ![10단계 전체 흐름 지도](./docs/images/04-overview-topology.png) |
 
 ---
 
