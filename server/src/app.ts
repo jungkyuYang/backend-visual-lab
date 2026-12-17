@@ -9,6 +9,7 @@ import { createStage3Router } from './stages/stage3-index.js';
 import { createStage4Router } from './stages/stage4-transaction.js';
 import { createStage5Router } from './stages/stage5-idempotency.js';
 import { createStage6Router } from './stages/stage6-scale.js';
+import { createStage7Router } from './stages/stage7-architecture/index.js';
 
 export function createApp(db: LabDatabase): Hono {
   const app = new Hono();
@@ -19,7 +20,7 @@ export function createApp(db: LabDatabase): Hono {
     c.json({
       ok: true,
       service: 'backend-visual-lab',
-      stages: [0, 1, 2, 3, 4, 5, 6],
+      stages: [0, 1, 2, 3, 4, 5, 6, 7],
       dbPath: db.dbPath,
       timestamp: new Date().toISOString(),
     }),
@@ -32,6 +33,7 @@ export function createApp(db: LabDatabase): Hono {
   app.route('/api/stage4', createStage4Router(db));
   app.route('/api/stage5', createStage5Router(db));
   app.route('/api/stage6', createStage6Router());
+  app.route('/api/stage7', createStage7Router(db));
 
   return app;
 }

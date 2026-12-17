@@ -24,10 +24,13 @@ npm run dev
 
 ---
 
-## 7단계 학습 로드맵 (Stage 0 → Stage 6)
+## 전체 흐름 지도 & 8단계 학습 로드맵 (Overview + Stage 0 → Stage 7)
+
+> 이 프로젝트의 계층 분리 기준·DI 테스트 격리·확장 전략은 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)에 정리되어 있습니다.
 
 | Stage | 비유 | 다루는 핵심 개념 | 상태 |
 | :--- | :--- | :--- | :---: |
+| **Overview** | 전체 아키텍처 흐름 지도 | 요청 1건이 입구(429)→인증(401)→계층→멱등성→락→DB→Pub/Sub까지 흐르는 10단계 시뮬레이터 | **LIVE** |
 | **Stage 0** | 식당 주문과 주방 장부 | HTTP Method/Path · 상태코드(200/201/400/404) · 서버 검증 · SQLite 영속성 · Parameterized Query | **LIVE** |
 | **Stage 1** | 출입 명부 & 1인 셰프 주방 | CORS/Preflight · Node.js Event Loop · CPU 블로킹 장애 재현 · `worker_threads` 오프로드 | **LIVE** |
 | **Stage 2** | 놀이공원 팔찌 vs 도장 티켓 | HMAC-SHA256 JWT · 서명 변조 탐지 · Refresh Token Rotation · 동시 401 갱신 Race Condition | **LIVE** |
@@ -35,6 +38,7 @@ npm run dev
 | **Stage 4** | ATM 2대에서 동시에 출금하기 | 트랜잭션(ACID) · Lost Update 동시성 버그 · 낙관적 락 vs 원자적 트랜잭션 | **LIVE** |
 | **Stage 5** | 엘리베이터 버튼 & 주문 번호표 | 멱등성(`Idempotency-Key`) · 중복 결제 재현 & In-Flight Coalescing 방어 | **LIVE** |
 | **Stage 6** | 냉동창고(DB) vs 카운터 메모장 | Cache Stampede vs Singleflight · Token Bucket Rate Limit(429) · 다중 노드 Pub/Sub | **LIVE** |
+| **Stage 7** | 1인 분식집 vs 4계층 레스토랑 | Middleware · Controller · Service · Repository 분리 & 실시간 DI 저장소 스왑(SQLite ↔ In-Memory) | **LIVE** |
 
 ---
 

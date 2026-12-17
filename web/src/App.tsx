@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Layers } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, Layers } from 'lucide-react';
 
+import { ArchitectureMapView } from './stages/overview/ArchitectureMapView';
 import { STAGE_ROADMAP } from './stages/stage0/stage0-content';
 import { Stage0View } from './stages/stage0/Stage0View';
 import { Stage1View } from './stages/stage1/Stage1View';
@@ -9,60 +10,87 @@ import { Stage3View } from './stages/stage3/Stage3View';
 import { Stage4View } from './stages/stage4/Stage4View';
 import { Stage5View } from './stages/stage5/Stage5View';
 import { Stage6View } from './stages/stage6/Stage6View';
+import { Stage7View } from './stages/stage7/Stage7View';
 
-function renderStage(stageId: number) {
-  switch (stageId) {
-    case 0:
-      return <Stage0View />;
-    case 1:
-      return <Stage1View />;
-    case 2:
-      return <Stage2View />;
-    case 3:
-      return <Stage3View />;
-    case 4:
-      return <Stage4View />;
-    case 5:
-      return <Stage5View />;
-    case 6:
-      return <Stage6View />;
-    default:
-      return <Stage0View />;
-  }
-}
+type ActiveTab = 'overview' | number;
 
 export function App() {
-  const [selectedStage, setSelectedStage] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
 
-  const selectStage = (id: number) => {
-    setSelectedStage(id);
+  const selectTab = (tab: ActiveTab) => {
+    setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const prevStage = STAGE_ROADMAP.find((s) => s.id === selectedStage - 1);
-  const nextStage = STAGE_ROADMAP.find((s) => s.id === selectedStage + 1);
+  const renderContent = () => {
+    if (activeTab === 'overview') {
+      return <ArchitectureMapView onSelectStage={(id) => selectTab(id)} />;
+    }
+    switch (activeTab) {
+      case 0:
+        return <Stage0View />;
+      case 1:
+        return <Stage1View />;
+      case 2:
+        return <Stage2View />;
+      case 3:
+        return <Stage3View />;
+      case 4:
+        return <Stage4View />;
+      case 5:
+        return <Stage5View />;
+      case 6:
+        return <Stage6View />;
+      case 7:
+        return <Stage7View />;
+      default:
+        return <Stage0View />;
+    }
+  };
+
+  const prevStage =
+    typeof activeTab === 'number' ? STAGE_ROADMAP.find((s) => s.id === activeTab - 1) : undefined;
+  const nextStage =
+    typeof activeTab === 'number'
+      ? STAGE_ROADMAP.find((s) => s.id === activeTab + 1)
+      : STAGE_ROADMAP[0];
 
   return (
     <div className="layout">
       <aside className="sidebar">
         <div className="brand-box">
           <span className="brand-badge">
-            <Layers size={12} /> Zero to Senior · 7 Stages Live
+            <Layers size={12} /> Zero to Senior · 8 Labs Live
           </span>
           <h1 className="brand-title">Backend Visual Lab</h1>
           <p className="brand-desc">
-            초등학생도 이해하는 비유로 시작해 실제 서버·DB에서 장애를 터뜨리고 고치며 배우는 백엔드
+            전체 흐름 지도로 큰 그림을 잡고, 실제 서버·DB에서 장애를 터뜨리고 고치며 배우는 백엔드
             실습실
           </p>
         </div>
 
         <nav className="stage-list" aria-label="커리큘럼 단계">
+          <button
+            type="button"
+            className={`stage-btn ${activeTab === 'overview' ? 'active' : ''}`}
+            onClick={() => selectTab('overview')}
+          >
+            <div className="stage-btn-top">
+              <span className="stage-num" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Compass size={12} /> OVERVIEW
+              </span>
+              <span className="pill live">MAP</span>
+            </div>
+            <span className="stage-btn-title">전체 아키텍처 흐름 지도</span>
+            <span className="stage-btn-sub">요청 1건의 10단계 전체 여정</span>
+          </button>
+
           {STAGE_ROADMAP.map((stage) => (
             <button
               key={stage.id}
               type="button"
-              className={`stage-btn ${selectedStage === stage.id ? 'active' : ''}`}
-              onClick={() => selectStage(stage.id)}
+              className={`stage-btn ${activeTab === stage.id ? 'active' : ''}`}
+              onClick={() => selectTab(stage.id)}
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
@@ -76,7 +104,7 @@ export function App() {
       </aside>
 
       <main className="main">
-        {renderStage(selectedStage)}
+        {renderContent()}
 
         <footer
           style={{
@@ -89,27 +117,33 @@ export function App() {
             borderTop: '1px solid var(--border)',
           }}
         >
-          {prevStage ? (
-            <button type="button" className="btn" onClick={() => selectStage(prevStage.id)}>
+          {typeof activeTab === 'number' && prevStage ? (
+            <button type="button" className="btn" onClick={() => selectTab(prevStage.id)}>
               <ArrowLeft size={14} /> Stage {prevStage.id}: {prevStage.title}
+            </button>
+          ) : typeof activeTab === 'number' && activeTab === 0 ? (
+            <button type="button" className="btn" onClick={() => selectTab('overview')}>
+              <ArrowLeft size={14} /> 전체 아키텍처 지도
             </button>
           ) : (
             <span />
           )}
+
           {nextStage ? (
             <button
               type="button"
               className="btn primary"
-              onClick={() => selectStage(nextStage.id)}
+              onClick={() => selectTab(nextStage.id)}
             >
-              다음 단계 — Stage {nextStage.id}: {nextStage.title} <ArrowRight size={14} />
+              {activeTab === 'overview'
+                ? `실습 시작 — Stage 0: ${nextStage.title}`
+                : `다음 단계 — Stage ${nextStage.id}: ${nextStage.title}`}{' '}
+              <ArrowRight size={14} />
             </button>
           ) : (
-            <span
-              style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ok)' }}
-            >
-              🎉 Stage 0~6 전체 완주 완료!
-            </span>
+            <button type="button" className="btn primary" onClick={() => selectTab('overview')}>
+              <Compass size={14} /> 전체 아키텍처 지도로 복습하기
+            </button>
           )}
         </footer>
       </main>

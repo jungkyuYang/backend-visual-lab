@@ -56,6 +56,13 @@ export const STAGE_ROADMAP: StageRoadmapItem[] = [
     concepts: 'Cache Stampede · Rate Limit · Pub/Sub',
     status: 'live',
   },
+  {
+    id: 7,
+    title: '계층 분리(4-Layer)와 DI',
+    metaphor: '1인 분식집 vs 4계층 레스토랑',
+    concepts: 'Middleware · Controller · Service · Repository · DI',
+    status: 'live',
+  },
 ];
 
 export interface AnatomyMapping {
