@@ -10,7 +10,7 @@
 
 백엔드 지식 0에서 시작해 **① 실전 서비스 6종(쇼핑몰·결제·게임·토스급·채팅/SNS·티켓팅)을 6단계 순서대로 직접 설계**하고, **② 실제 Node.js + Hono + SQLite 서버에서 장애를 직접 터뜨리고 고치며 시니어 수준의 백엔드 아키텍처까지 체화**하기 위해 만든 인터랙티브 시각화 플랫폼입니다.
 
-가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **3-워크스페이스 단방향 의존성(`shared ← server / web / e2e`) + 실제 서버·DB + 15종 데이터 연동 SVG 모델 + 3-Job CI/CD(ESLint · TypeScript · Build · 38개 통합/규칙 테스트 · 37개 데스크톱/모바일 전 화면 + 실행위 E2E 게이트 · 멀티스테이지 Docker 빌드/헬스체크 스모크)**로 동작합니다.
+가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **3-워크스페이스 단방향 의존성(`shared ← server / web / e2e`) + 실제 서버·DB + 15종 데이터 연동 SVG 모델 + 3-Job CI/CD(ESLint · TypeScript · Build · 43개 통합/적합도/규칙 테스트 · 37개 데스크톱/모바일 전 화면 + Stage 0~7 실행위 E2E 게이트 · 멀티스테이지 Docker 빌드/헬스체크 스모크)**로 동작합니다.
 
 ---
 
@@ -52,7 +52,7 @@ npm run qa:all
 # = npm run lint (--max-warnings 0, 전 워크스페이스 & scripts)
 # + npm run typecheck (shared · server · web)
 # + npm run build (shared · server · web)
-# + npm test (Vitest 38개 통합·계약·UI 규칙 테스트)
+# + npm test (Vitest 43개 통합·아키텍처 적합도·계약·UI 규칙 테스트)
 # + npm run qa:ui (실프로덕션 빌드 기동 + Headless Chromium 37개 데스크톱/모바일 전 화면 + Stage 0~7 실행위 E2E 10종)
 ```
 
@@ -89,4 +89,4 @@ npm run qa:all
 
 1. **단일 진실 원천 (3-Workspace DAG)**: `@backend-visual-lab/shared`에 DTO·API 에러 계약·UI 품질 규칙을 집중해 `server`, `web`, `scripts` 간 중복 타입과 규칙 드리프트를 0으로 제거했습니다.
 2. **운영 수준 서버 가드레일**: 환경변수 유효성 검증(`config/env.ts`), `X-Request-Id` 추적 및 보안 헤더 미들웨어, `AppError` 기반 중앙 에러 처리, `SIGINT/SIGTERM` Graceful Shutdown, 멀티스테이지 non-root `Dockerfile`을 갖췄습니다.
-3. **3-Job 풀스택 CI/CD (로컬 = 원격 동일 검증)**: GitHub Actions에서 `lint(--max-warnings 0) · typecheck · build · Vitest 38건` 통과 후 **① 실제 프로덕션 서버 + Headless Chromium 37개 데스크톱/모바일 전 화면 구조 결함 0건 + Stage 0~7 전 단계 실행위 E2E 10종(SQLite 쓰기·새로고침 영속성·10만 행 B-Tree·원자적 락·멱등성·Singleflight·DI 스왑 등)**과 **② 멀티스테이지 Docker 빌드·컨테이너 `/api/health` 스모크**까지 자동 검증합니다.
+3. **3-Job 풀스택 CI/CD (로컬 = 원격 동일 검증)**: GitHub Actions에서 `lint(--max-warnings 0) · typecheck · build · Vitest 43건(실행 가능한 아키텍처 적합도 함수 5종 포함)` 통과 후 **① 실제 프로덕션 서버 + Headless Chromium 37개 데스크톱/모바일 전 화면 구조 결함 0건 + Stage 0~7 전 단계 실행위 E2E 10종(SQLite 쓰기·새로고침 영속성·10만 행 B-Tree·원자적 락·멱등성·Singleflight·DI 스왑 등)**과 **② 멀티스테이지 Docker 빌드·컨테이너 `/api/health` 스모크**까지 자동 검증합니다.

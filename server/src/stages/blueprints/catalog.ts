@@ -319,7 +319,7 @@ const CORE_BLUEPRINT_CATALOG: Record<
         addedComponents: ['복식부기 원장 (Append-Only Ledger)', 'ACID 트랜잭션 + 행 단위 배타 락'],
         tradeOff: '테이블 행이 계속 쌓이므로 월별 파티셔닝과 잔액 스냅샷 캐싱 전략이 함께 필요합니다.',
         activatesNodeIds: ['app-ledger', 'data-primary'],
-        activatesEdgeIds: ['e-api-ledger', 'e-ledger-db'],
+        activatesEdgeIds: ['e-api-ledger'],
         relatedStageId: 4,
       },
       {
