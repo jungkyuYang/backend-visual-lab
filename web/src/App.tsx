@@ -56,6 +56,27 @@ function tabKey(tab: ActiveTab): string {
   return String(tab);
 }
 
+function tabToHash(tab: ActiveTab): string {
+  return typeof tab === 'number' ? `#stage-${tab}` : `#${tab}`;
+}
+
+function parseTabFromHash(hash: string): ActiveTab | null {
+  const cleaned = hash.replace(/^#/, '').trim();
+  if (cleaned === 'blueprints' || cleaned === 'overview' || cleaned === 'field-guide') {
+    return cleaned;
+  }
+  const stageMatch = /^stage-([0-7])$/.exec(cleaned);
+  if (stageMatch) {
+    return Number(stageMatch[1]);
+  }
+  return null;
+}
+
+function loadInitialTab(): ActiveTab {
+  if (typeof window === 'undefined') return 'blueprints';
+  return parseTabFromHash(window.location.hash) ?? 'blueprints';
+}
+
 function loadVisitedTabs(): string[] {
   try {
     const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -71,8 +92,29 @@ function loadVisitedTabs(): string[] {
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('blueprints');
-  const [visitedKeys, setVisitedKeys] = useState<string[]>(loadVisitedTabs);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(loadInitialTab);
+  const [visitedKeys, setVisitedKeys] = useState<string[]>(() => {
+    const initial = loadVisitedTabs();
+    const initialKey = tabKey(loadInitialTab());
+    return initial.includes(initialKey) ? initial : [...initial, initialKey];
+  });
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const next = parseTabFromHash(window.location.hash);
+      if (next !== null) {
+        setActiveTab(next);
+        const key = tabKey(next);
+        setVisitedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handleHashChange);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -86,6 +128,10 @@ export function App() {
     setActiveTab(tab);
     const key = tabKey(tab);
     setVisitedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
+    const nextHash = tabToHash(tab);
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -139,6 +185,9 @@ export function App() {
 
   return (
     <div className="layout">
+      <a href="#main-content" className="skip-link">
+        본문 바로가기
+      </a>
       <aside className="sidebar">
         <div className="brand-box">
           <span className="brand-badge">
@@ -298,7 +347,7 @@ export function App() {
         </nav>
       </aside>
 
-      <main className="main">
+      <main id="main-content" className="main" tabIndex={-1}>
         <Suspense
           fallback={
             <section className="section-card">

@@ -92,6 +92,6 @@ backend-visual-lab/
 - **Stage 0~5**: 학습자가 한 파일에서 요청→SQL 흐름을 직관적으로 따라가야 하므로 의도적으로 단순 라우터 구조를 택했습니다.
 - **Stage 7**: 비즈니스 규칙(할인율·최소주문·중복 검사)과 저장소 교체(SQLite ↔ In-Memory)가 필요한 실무 상황을 가정해 `Middleware → Controller → Service → Repository`로 정석 분리했습니다.
 
-### ADR-005: 왜 CI/CD에 29개 화면 Headless Chromium UI/UX 게이트를 포함했는가?
-- `lint · typecheck · build · test`만으로는 SVG 라벨-노드 겹침, 텍스트 잘림, 경쟁 Primary CTA, 모바일 가로 넘침, 런타임 콘솔 에러를 잡을 수 없습니다.
-- `.github/workflows/ci.yml`의 `browser-ui-gate` 잡이 매 push/PR마다 실제 프로덕션 빌드를 띄우고 29개 화면을 검증하며, 실패 시 스크린샷 아티팩트를 자동 업로드합니다.
+### ADR-005: 왜 CI/CD에 37개 화면 Headless Chromium + 실행위 E2E + Docker 스모크를 포함했는가?
+- `lint · typecheck · build · test`만으로는 SVG 라벨-노드 겹침, 텍스트 잘림, 경쟁 Primary CTA, 모바일 390px 전 화면 가로 넘침, 새로고침 영속성, 컨테이너 런타임 깨짐을 잡을 수 없습니다.
+- `.github/workflows/ci.yml`은 매 push/PR마다 3개 잡(`verify` · `browser-ui-gate` · `docker-smoke`)을 실행해 실제 프로덕션 서버·37개 화면(데스크톱 + 모바일 11개 전 화면)·실행위 E2E 4종·멀티스테이지 Docker 컨테이너 `/api/health`까지 전수 검증합니다.

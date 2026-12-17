@@ -44,7 +44,7 @@ jobs:
         run: npm test
 
   browser-ui-gate:
-    name: Headless Chromium 29-View UI/UX & E2E Gate
+    name: Headless Chromium 37-View UI/UX & E2E Flow Gate
     needs: verify
     runs-on: ubuntu-latest
 
@@ -67,7 +67,7 @@ jobs:
       - name: Build production server and web bundle
         run: npm run build
 
-      - name: Run 29-view desktop/mobile UI/UX & E2E gate against production server
+      - name: Run 37-view desktop/all-mobile UI/UX & interactive E2E gate
         run: npm run qa:ui
 
       - name: Upload failure screenshots on regression
@@ -77,3 +77,34 @@ jobs:
           name: qa-ui-failure-screenshots
           path: artifacts/qa-failures
           if-no-files-found: ignore
+
+  docker-smoke:
+    name: Multi-Stage Docker Build & Runtime Health Smoke Test
+    needs: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production multi-stage Docker image
+        run: docker build -t backend-visual-lab:ci .
+
+      - name: Boot container and verify /api/health, static HTML, and 404 JSON
+        run: |
+          docker run -d --name bvl-smoke -p 4000:4000 backend-visual-lab:ci
+          trap "docker logs bvl-smoke || true; docker rm -f bvl-smoke || true" EXIT
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:4000/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          HEALTH=$(curl -sfD /tmp/headers.txt http://127.0.0.1:4000/api/health)
+          echo "$HEALTH" | grep -q '"ok":true'
+          echo "$HEALTH" | grep -q '"environment":"production"'
+          grep -iq 'x-content-type-options: nosniff' /tmp/headers.txt
+          curl -sf http://127.0.0.1:4000/ | grep -qi '<!doctype html>'
+          STATUS=$(curl -s -o /tmp/notfound.json -w "%{http_code}" http://127.0.0.1:4000/api/nonexistent)
+          test "$STATUS" = "404"
+          grep -q '"code":"NOT_FOUND"' /tmp/notfound.json

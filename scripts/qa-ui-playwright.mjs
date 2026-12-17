@@ -131,6 +131,60 @@ async function collectSnapshot(page, viewName) {
   }, viewName);
 }
 
+async function verifyInteractiveFlows(page, targetUrl) {
+  const passedFlows = [];
+
+  // Flow 1: Overview 10-step live packet scenario switching (429 Rate Limit)
+  await page.goto(`${targetUrl}/#overview`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /초당 폭주 요청 차단/ }).click();
+  await page.waitForTimeout(180);
+  const overviewText = await page.locator('main').innerText();
+  if (!overviewText.includes('HTTP 429')) {
+    throw new Error('E2E Flow 1 failed: Overview 429 scenario did not update banner to HTTP 429');
+  }
+  passedFlows.push('overview-429-scenario');
+
+  // Flow 2: Blueprint Step 6 interactive quiz feedback
+  await page.goto(`${targetUrl}/#blueprints`, { waitUntil: 'networkidle' });
+  await page.locator('.bp-stepper-btn').nth(5).click();
+  await page.waitForTimeout(220);
+  await page.getByRole('tab', { name: /30초 실전 퀴즈/ }).click();
+  await page.waitForTimeout(180);
+  await page.locator('.bp-quiz-opt').first().click();
+  await page.waitForTimeout(150);
+  const quizFeedbackVisible = await page.locator('.bp-quiz-feedback').first().isVisible();
+  if (!quizFeedbackVisible) {
+    throw new Error('E2E Flow 2 failed: Blueprint Step 6 quiz option did not render explanation');
+  }
+  passedFlows.push('blueprint-step6-quiz');
+
+  // Flow 3 & 4: Hash deep-link + Stage 0 real SQLite write + reload persistence
+  await page.goto(`${targetUrl}/#stage-0`, { waitUntil: 'networkidle' });
+  await page.locator('#menu-input').fill('에스프레소');
+  await page.locator('#qty-input').fill('2');
+  await page.locator('#customer-input').fill('E2E검증러');
+  await page.getByRole('button', { name: /직접 POST 전송/ }).click();
+  await page.waitForTimeout(350);
+
+  const beforeReloadText = await page.locator('main').innerText();
+  if (!beforeReloadText.includes('E2E검증러')) {
+    throw new Error('E2E Flow 3 failed: Stage 0 submitted order did not appear in DOM');
+  }
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  const hashAfterReload = await page.evaluate(() => window.location.hash);
+  const afterReloadText = await page.locator('main').innerText();
+  if (hashAfterReload !== '#stage-0' || !afterReloadText.includes('E2E검증러')) {
+    throw new Error(
+      `E2E Flow 4 failed: Reload did not preserve #stage-0 (${hashAfterReload}) or SQLite row`,
+    );
+  }
+  passedFlows.push('stage0-hash-deep-link-and-sqlite-persistence');
+
+  return passedFlows;
+}
+
 async function run() {
   if (!fs.existsSync(serverEntry) || !fs.existsSync(path.join(staticWebDir, 'index.html'))) {
     throw new Error('Build artifacts missing. Run `npm run build` before `npm run qa:ui`.');
@@ -237,7 +291,7 @@ async function run() {
       await recordView(`Field Guide Topic ${t + 1}`);
     }
 
-    // 3. Check Overview + Stage 0..7
+    // 3. Check Overview + Stage 0..7 on Desktop
     for (let i = 1; i < 11; i++) {
       if (i === 2) continue;
       await page.locator('.sidebar .stage-btn').nth(i).click();
@@ -245,13 +299,17 @@ async function run() {
       await recordView(`Sidebar View #${i}`);
     }
 
-    // 4. Mobile 390x844 overflow + truncation check on Blueprints, Overview, Field Guide
+    // 4. Mobile 390x844 overflow + truncation check across ALL 11 views (Blueprints, Overview, Field Guide, Stage 0..7)
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const idx of [0, 1, 2]) {
+    for (let idx = 0; idx < 11; idx++) {
       await page.locator('.sidebar .stage-btn').nth(idx).click();
       await page.waitForTimeout(280);
       await recordView(`Mobile 390px View #${idx}`);
     }
+
+    // 5. Real Interactive E2E Behavioral Flows (Desktop)
+    await page.setViewportSize({ width: 1360, height: 920 });
+    const passedInteractiveFlows = await verifyInteractiveFlows(page, targetUrl);
 
     const ok =
       allViolations.length === 0 &&
@@ -265,6 +323,7 @@ async function run() {
           ok,
           targetUrl,
           checkedViews,
+          passedInteractiveFlows,
           violationCount: allViolations.length,
           consoleErrorCount: consoleErrors.length,
           pageErrorCount: pageErrors.length,
