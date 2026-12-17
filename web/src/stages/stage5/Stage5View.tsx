@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { StageAnatomy, type AnatomyItem } from '../../components/StageAnatomy';
+import { IdempotencyModelSvg } from '../../components/visuals/IdempotencyModelSvg';
 
 interface PaymentRow {
   id: number;
@@ -329,6 +330,12 @@ export function Stage5View() {
         </div>
 
         {serverError && <div className="server-offline">{serverError}</div>}
+
+        <IdempotencyModelSvg
+          mode={experiment?.mode ?? 'idle'}
+          totalCharged={totalCharged}
+          paymentCount={payments.length}
+        />
 
         <div className="preset-row">
           <button

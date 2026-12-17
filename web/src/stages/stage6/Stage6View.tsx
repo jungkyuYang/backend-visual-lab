@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { StageAnatomy, type AnatomyItem } from '../../components/StageAnatomy';
+import { ScaleCacheModelSvg } from '../../components/visuals/ScaleCacheModelSvg';
 
 interface CacheCallItem {
   id: number;
@@ -147,6 +148,7 @@ export function Stage6View() {
   const [pubMsg, setPubMsg] = useState<string>('🎉 플래시 세일 오픈!');
   const [nodeA, setNodeA] = useState<PubSubEntry[]>([]);
   const [nodeB, setNodeB] = useState<PubSubEntry[]>([]);
+  const [lastPubSubMode, setLastPubSubMode] = useState<'local' | 'pubsub' | null>(null);
 
   const loadPubSubState = useCallback(async () => {
     try {
@@ -260,6 +262,7 @@ export function Stage6View() {
 
   // --- Lab 3 Handlers ---
   const publishMessage = async (senderNode: 'A' | 'B', mode: 'local' | 'pubsub') => {
+    setLastPubSubMode(mode);
     setBusyPubSub(true);
     setServerError(null);
     try {
@@ -421,6 +424,14 @@ export function Stage6View() {
         </div>
 
         {serverError && <div className="server-offline">{serverError}</div>}
+
+        <ScaleCacheModelSvg
+          naiveDbHits={naiveCache?.dbHits ?? null}
+          singleflightDbHits={sfCache?.dbHits ?? null}
+          pubsubMode={lastPubSubMode}
+          nodeACount={nodeA.length}
+          nodeBCount={nodeB.length}
+        />
 
         <div className="preset-row">
           <button

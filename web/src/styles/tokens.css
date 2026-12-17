@@ -223,10 +223,23 @@ pre {
 
 .section-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   margin-bottom: 16px;
+}
+
+.section-head .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn:focus-visible,
+.stage-btn:focus-visible,
+.anatomy-item:focus-visible,
+.arch-node:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .section-step {
@@ -447,6 +460,11 @@ pre {
   font-weight: 700;
 }
 
+.status-banner span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .status-banner.ok {
   background: var(--ok-soft);
   border: 1px solid var(--ok-border);
@@ -496,7 +514,7 @@ pre {
 .table-panel {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  overflow-x: auto;
   background: var(--surface);
 }
 
@@ -504,11 +522,17 @@ pre {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 10px 14px;
   background: var(--surface-muted);
   border-bottom: 1px solid var(--border);
   font-size: 12.5px;
   font-weight: 800;
+}
+
+.table-header span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .db-table {
@@ -1021,11 +1045,41 @@ pre {
   .sidebar {
     position: static;
     height: auto;
+    padding: 14px 16px;
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
+  .brand-box {
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .brand-desc {
+    display: none;
+  }
+  .stage-list {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    gap: 8px;
+  }
+  .stage-btn {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 172px;
+    padding: 9px 11px;
+  }
+  .stage-btn-sub {
+    display: none;
+  }
+  .section-head {
+    flex-direction: column;
+  }
+  .status-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
   .main {
-    padding: 20px 18px 48px;
+    padding: 20px 16px 48px;
   }
   .metaphor-grid,
   .pipeline,

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { StageAnatomy, type AnatomyItem } from '../../components/StageAnatomy';
+import { AuthRefreshModelSvg } from '../../components/visuals/AuthRefreshModelSvg';
 
 interface LoginState {
   accessToken: string;
@@ -544,6 +545,12 @@ export function Stage2View() {
         </div>
 
         {serverError && <div className="server-offline">{serverError}</div>}
+
+        <AuthRefreshModelSvg
+          raceMode={raceResult?.mode ?? 'idle'}
+          successCount={raceResult?.successCount ?? 0}
+          failCount={raceResult?.failCount ?? 0}
+        />
 
         <div className="preset-row">
           <button

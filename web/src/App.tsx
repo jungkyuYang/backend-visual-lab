@@ -73,6 +73,7 @@ export function App() {
           <button
             type="button"
             className={`stage-btn ${activeTab === 'overview' ? 'active' : ''}`}
+            aria-current={activeTab === 'overview' ? 'page' : undefined}
             onClick={() => selectTab('overview')}
           >
             <div className="stage-btn-top">
@@ -90,6 +91,7 @@ export function App() {
               key={stage.id}
               type="button"
               className={`stage-btn ${activeTab === stage.id ? 'active' : ''}`}
+              aria-current={activeTab === stage.id ? 'page' : undefined}
               onClick={() => selectTab(stage.id)}
             >
               <div className="stage-btn-top">

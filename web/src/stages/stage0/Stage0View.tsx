@@ -13,6 +13,7 @@ import {
 import { CodeAnatomy } from './CodeAnatomy';
 import { PipelineVisualizer, type OrderRow, type RequestTrace } from './PipelineVisualizer';
 import { STAGE0_CHECKPOINTS } from './stage0-content';
+import { HttpDbFlowSvg } from '../../components/visuals/HttpDbFlowSvg';
 
 interface Stage0ApiResponse {
   ok: boolean;
@@ -243,6 +244,13 @@ export function Stage0View() {
             직접 POST 전송
           </button>
         </form>
+
+        <HttpDbFlowSvg
+          steps={trace?.steps ?? null}
+          statusCode={trace?.statusCode ?? null}
+          sqlExecuted={Boolean(trace?.sqlLog)}
+          rowCount={orders.length}
+        />
 
         <PipelineVisualizer
           trace={trace}

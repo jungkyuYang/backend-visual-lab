@@ -419,8 +419,9 @@ export function Stage4View() {
                   </div>
                   <div
                     style={{
-                      fontSize: '26px',
+                      fontSize: '22px',
                       fontWeight: 800,
+                      whiteSpace: 'nowrap',
                       color: isDisaster ? 'var(--err)' : 'var(--ink)',
                       marginTop: '4px',
                     }}
