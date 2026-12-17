@@ -74,21 +74,7 @@ export function App() {
         </div>
 
         <nav className="stage-list" aria-label="커리큘럼 단계">
-          <button
-            type="button"
-            className={`stage-btn ${activeTab === 'overview' ? 'active' : ''}`}
-            aria-current={activeTab === 'overview' ? 'page' : undefined}
-            onClick={() => selectTab('overview')}
-          >
-            <div className="stage-btn-top">
-              <span className="stage-num" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Compass size={12} /> OVERVIEW
-              </span>
-              <span className="pill live">MAP</span>
-            </div>
-            <span className="stage-btn-title">전체 아키텍처 흐름 지도</span>
-            <span className="stage-btn-sub">요청 1건의 10단계 전체 여정</span>
-          </button>
+          <div className="nav-group-label">STEP A · 여기서 시작! (큰 그림 &amp; 설계)</div>
 
           <button
             type="button"
@@ -98,15 +84,32 @@ export function App() {
           >
             <div className="stage-btn-top">
               <span className="stage-num" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Map size={12} /> BLUEPRINTS
+                <Map size={12} /> 1. 실전 설계 가이드
               </span>
-              <span className="pill live">4 CASES</span>
+              <span className="pill live">START</span>
             </div>
-            <span className="stage-btn-title">실전 서비스 설계 스튜디오</span>
+            <span className="stage-btn-title">서비스 설계 6단계 따라하기</span>
             <span className="stage-btn-sub">쇼핑몰 · 결제 · 게임 · 토스급</span>
           </button>
 
-          {STAGE_ROADMAP.map((stage) => (
+          <button
+            type="button"
+            className={`stage-btn ${activeTab === 'overview' ? 'active' : ''}`}
+            aria-current={activeTab === 'overview' ? 'page' : undefined}
+            onClick={() => selectTab('overview')}
+          >
+            <div className="stage-btn-top">
+              <span className="stage-num" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Compass size={12} /> 2. 전체 흐름 지도
+              </span>
+              <span className="pill live">MAP</span>
+            </div>
+            <span className="stage-btn-title">요청 1건의 10단계 여정</span>
+            <span className="stage-btn-sub">버튼 클릭 → DB 저장까지 흐름</span>
+          </button>
+
+          <div className="nav-group-label">STEP B · 기초 원리 실습 (Stage 0~2)</div>
+          {STAGE_ROADMAP.filter((s) => s.id <= 2).map((stage) => (
             <button
               key={stage.id}
               type="button"
@@ -116,7 +119,43 @@ export function App() {
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className="pill live">LIVE</span>
+                <span className="pill live">LAB</span>
+              </div>
+              <span className="stage-btn-title">{stage.title}</span>
+              <span className="stage-btn-sub">{stage.metaphor}</span>
+            </button>
+          ))}
+
+          <div className="nav-group-label">STEP C · 데이터·동시성 방어 (Stage 3~5)</div>
+          {STAGE_ROADMAP.filter((s) => s.id >= 3 && s.id <= 5).map((stage) => (
+            <button
+              key={stage.id}
+              type="button"
+              className={`stage-btn ${activeTab === stage.id ? 'active' : ''}`}
+              aria-current={activeTab === stage.id ? 'page' : undefined}
+              onClick={() => selectTab(stage.id)}
+            >
+              <div className="stage-btn-top">
+                <span className="stage-num">STAGE {stage.id}</span>
+                <span className="pill live">LAB</span>
+              </div>
+              <span className="stage-btn-title">{stage.title}</span>
+              <span className="stage-btn-sub">{stage.metaphor}</span>
+            </button>
+          ))}
+
+          <div className="nav-group-label">STEP D · 확장 &amp; 클린 설계 (Stage 6~7)</div>
+          {STAGE_ROADMAP.filter((s) => s.id >= 6).map((stage) => (
+            <button
+              key={stage.id}
+              type="button"
+              className={`stage-btn ${activeTab === stage.id ? 'active' : ''}`}
+              aria-current={activeTab === stage.id ? 'page' : undefined}
+              onClick={() => selectTab(stage.id)}
+            >
+              <div className="stage-btn-top">
+                <span className="stage-num">STAGE {stage.id}</span>
+                <span className="pill live">LAB</span>
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>
