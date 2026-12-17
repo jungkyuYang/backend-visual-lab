@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Compass, Layers, Map } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Compass, Layers, Map, RotateCcw } from 'lucide-react';
 
 import { BlueprintStudioView } from './stages/blueprints/BlueprintStudioView';
 import { ArchitectureMapView } from './stages/overview/ArchitectureMapView';
@@ -15,13 +15,53 @@ import { Stage7View } from './stages/stage7/Stage7View';
 
 type ActiveTab = 'overview' | 'blueprints' | number;
 
+const PROGRESS_STORAGE_KEY = 'backend-visual-lab:visited-tabs:v1';
+
+function tabKey(tab: ActiveTab): string {
+  return String(tab);
+}
+
+function loadVisitedTabs(): string[] {
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return ['blueprints'];
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
+      return parsed.length > 0 ? parsed : ['blueprints'];
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return ['blueprints'];
+}
+
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('blueprints');
+  const [visitedKeys, setVisitedKeys] = useState<string[]>(loadVisitedTabs);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(visitedKeys));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [visitedKeys]);
 
   const selectTab = (tab: ActiveTab) => {
     setActiveTab(tab);
+    const key = tabKey(tab);
+    setVisitedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const resetProgress = () => {
+    setVisitedKeys([tabKey(activeTab)]);
+  };
+
+  const isVisited = (tab: ActiveTab) => visitedKeys.includes(tabKey(tab));
+  const totalViews = 10;
+  const completedCount = Math.min(totalViews, visitedKeys.length);
+  const progressPct = Math.round((completedCount / totalViews) * 100);
 
   const renderContent = () => {
     if (activeTab === 'overview') {
@@ -68,9 +108,29 @@ export function App() {
           </span>
           <h1 className="brand-title">Backend Visual Lab</h1>
           <p className="brand-desc">
-            실전 서비스 설계(쇼핑몰·결제·게임·토스급)부터 10단계 흐름 지도와 실제 서버·DB 장애
-            실습까지 한 번에 배우는 백엔드 실습실
+            6대 실전 서비스 설계(쇼핑몰·결제·게임·토스·채팅·티켓팅)부터 10단계 흐름 지도와 실제
+            서버·DB 장애 실습까지 한 번에 배우는 백엔드 실습실
           </p>
+          <div className="progress-box" aria-label="전체 학습 진도">
+            <div className="progress-top">
+              <span>
+                학습 진도 <strong>{completedCount}/{totalViews}</strong> ({progressPct}%)
+              </span>
+              {completedCount > 1 && (
+                <button
+                  type="button"
+                  className="progress-reset-btn"
+                  title="진도 초기화"
+                  onClick={resetProgress}
+                >
+                  <RotateCcw size={11} /> 초기화
+                </button>
+              )}
+            </div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+            </div>
+          </div>
         </div>
 
         <nav className="stage-list" aria-label="커리큘럼 단계">
@@ -89,7 +149,7 @@ export function App() {
               <span className="pill live">START</span>
             </div>
             <span className="stage-btn-title">서비스 설계 6단계 따라하기</span>
-            <span className="stage-btn-sub">쇼핑몰 · 결제 · 게임 · 토스급</span>
+            <span className="stage-btn-sub">쇼핑몰·결제·게임·토스·채팅·티켓팅</span>
           </button>
 
           <button
@@ -119,7 +179,15 @@ export function App() {
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className="pill live">LAB</span>
+                <span className={`pill ${isVisited(stage.id) ? 'done' : 'live'}`}>
+                  {isVisited(stage.id) ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <Check size={10} /> DONE
+                    </span>
+                  ) : (
+                    'LAB'
+                  )}
+                </span>
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>
@@ -137,7 +205,15 @@ export function App() {
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className="pill live">LAB</span>
+                <span className={`pill ${isVisited(stage.id) ? 'done' : 'live'}`}>
+                  {isVisited(stage.id) ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <Check size={10} /> DONE
+                    </span>
+                  ) : (
+                    'LAB'
+                  )}
+                </span>
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>
@@ -155,7 +231,15 @@ export function App() {
             >
               <div className="stage-btn-top">
                 <span className="stage-num">STAGE {stage.id}</span>
-                <span className="pill live">LAB</span>
+                <span className={`pill ${isVisited(stage.id) ? 'done' : 'live'}`}>
+                  {isVisited(stage.id) ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <Check size={10} /> DONE
+                    </span>
+                  ) : (
+                    'LAB'
+                  )}
+                </span>
               </div>
               <span className="stage-btn-title">{stage.title}</span>
               <span className="stage-btn-sub">{stage.metaphor}</span>

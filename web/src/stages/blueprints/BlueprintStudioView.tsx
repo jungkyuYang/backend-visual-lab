@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Blocks,
+  Brain,
   Building2,
   Check,
   CheckCircle2,
@@ -16,12 +17,14 @@ import {
   Gamepad2,
   Layers,
   LayoutList,
+  MessageSquare,
   Rocket,
   Server,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Terminal,
+  Ticket,
   TrendingUp,
 } from 'lucide-react';
 
@@ -43,7 +46,7 @@ import {
 } from '../../components/visuals/ErdModelSvg';
 import { ScaleUpOutModelSvg } from '../../components/visuals/ScaleUpOutModelSvg';
 
-type DomainId = 'ecommerce' | 'payment' | 'minigame' | 'toss-scale';
+type DomainId = 'ecommerce' | 'payment' | 'minigame' | 'toss-scale' | 'chat-sns' | 'booking';
 type GuideStep = 1 | 2 | 3 | 4 | 5 | 6;
 type ViewMode = 'guided' | 'all';
 
@@ -143,6 +146,14 @@ interface DesignPatternItem {
   relatedStageId?: number;
 }
 
+interface ArchitectQuizItem {
+  id: string;
+  scenario: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 interface DomainEngineeringPack {
   erdTables: ErdTableItem[];
   erdRelations: ErdRelationItem[];
@@ -181,6 +192,7 @@ interface DomainEngineeringPack {
     styleComparisons: ArchitectureStyleItem[];
     designPatterns: DesignPatternItem[];
   };
+  quiz: ArchitectQuizItem[];
 }
 
 interface BlueprintEvaluation {
@@ -224,7 +236,7 @@ const GUIDE_STEPS: Array<{
     step: 1,
     shortTitle: '서비스·비유',
     question: '어떤 서비스를 만드나요?',
-    actionHint: '4개 사례 중 하나를 고르고 1분 비유로 핵심 성격을 잡으세요.',
+    actionHint: '6개 실전 사례 중 하나를 고르고 1분 비유로 핵심 성격을 잡으세요.',
   },
   {
     step: 2,
@@ -268,6 +280,10 @@ function DomainIcon({ id, size = 16 }: { id: DomainId; size?: number }) {
       return <Gamepad2 size={size} />;
     case 'toss-scale':
       return <Building2 size={size} />;
+    case 'chat-sns':
+      return <MessageSquare size={size} />;
+    case 'booking':
+      return <Ticket size={size} />;
   }
 }
 
@@ -280,7 +296,11 @@ function shortDomainName(id: DomainId) {
     case 'minigame':
       return '웹 게임';
     case 'toss-scale':
-      return '토스급 핀테크';
+      return '토스급';
+    case 'chat-sns':
+      return '채팅·SNS';
+    case 'booking':
+      return '티켓팅·예약';
   }
 }
 
@@ -294,7 +314,8 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
   const [currentStep, setCurrentStep] = useState<GuideStep>(1);
   const [visitedSteps, setVisitedSteps] = useState<Set<GuideStep>>(() => new Set([1]));
   const [viewMode, setViewMode] = useState<ViewMode>('guided');
-  const [step6SubTab, setStep6SubTab] = useState<'stack-scale' | 'devops'>('stack-scale');
+  const [step6SubTab, setStep6SubTab] = useState<'stack-scale' | 'devops' | 'quiz'>('stack-scale');
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [copiedSqlId, setCopiedSqlId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -561,7 +582,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                 <div>
                   <div className="section-step">STEP 1 / 6 · 먼저 무엇을 만들지 고르고 성격을 파악합니다</div>
                   <h3 className="section-title">
-                    도메인 4가지 중 하나를 고르세요 — 성격이 다르면 설계도 완전히 달라집니다
+                    도메인 6가지 중 하나를 고르세요 — 성격이 다르면 설계도 완전히 달라집니다
                   </h3>
                 </div>
                 <span className="pill live" style={{ whiteSpace: 'nowrap' }}>
@@ -1077,7 +1098,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                     className={`bp-mode-btn ${step6SubTab === 'stack-scale' ? 'active' : ''}`}
                     onClick={() => setStep6SubTab('stack-scale')}
                   >
-                    <Cpu size={13} /> ① 스택 &amp; Scale-Up/Out
+                    <Cpu size={13} /> ① 스택 &amp; Scale
                   </button>
                   <button
                     type="button"
@@ -1086,7 +1107,16 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                     className={`bp-mode-btn ${step6SubTab === 'devops' ? 'active' : ''}`}
                     onClick={() => setStep6SubTab('devops')}
                   >
-                    <Rocket size={13} /> ② 맨땅 DevOps 구축
+                    <Rocket size={13} /> ② 맨땅 DevOps
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={step6SubTab === 'quiz'}
+                    className={`bp-mode-btn ${step6SubTab === 'quiz' ? 'active' : ''}`}
+                    onClick={() => setStep6SubTab('quiz')}
+                  >
+                    <Brain size={13} /> ③ 30초 실전 퀴즈
                   </button>
                 </div>
               </div>
@@ -1261,6 +1291,91 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                   </div>
                 </div>
               )}
+
+              {(viewMode === 'all' || step6SubTab === 'quiz') && (() => {
+                const quizList = evaluation.engineering.quiz;
+                const answeredCount = quizList.filter((q) => quizAnswers[q.id] !== undefined).length;
+                const correctCount = quizList.filter(
+                  (q) => quizAnswers[q.id] === q.correctIndex,
+                ).length;
+
+                return (
+                  <div style={{ marginTop: viewMode === 'all' ? '26px' : '0' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                        marginBottom: '12px',
+                      }}
+                    >
+                      <h4 className="bp-subhead" style={{ margin: 0 }}>
+                        <Brain size={15} /> 내가 아키텍트라면? — {evaluation.domain.title} 30초 실전 의사결정 퀴즈
+                      </h4>
+                      <span className="pill live">
+                        진행 {answeredCount}/{quizList.length} · 정답 {correctCount}/{quizList.length}
+                      </span>
+                    </div>
+
+                    <div className="bp-quiz-list">
+                      {quizList.map((q, qIdx) => {
+                        const chosen = quizAnswers[q.id];
+                        const isAnswered = chosen !== undefined;
+                        const isRight = chosen === q.correctIndex;
+
+                        return (
+                          <div key={q.id} className="bp-quiz-card">
+                            <div className="bp-quiz-q">
+                              <span className="bp-now-badge" style={{ marginRight: '8px' }}>
+                                Q{qIdx + 1}
+                              </span>
+                              {q.scenario}
+                            </div>
+
+                            <div className="bp-quiz-options">
+                              {q.options.map((opt, oIdx) => {
+                                const selected = chosen === oIdx;
+                                let stateClass = '';
+                                if (isAnswered) {
+                                  if (oIdx === q.correctIndex) stateClass = 'correct';
+                                  else if (selected) stateClass = 'wrong';
+                                }
+
+                                return (
+                                  <button
+                                    key={opt}
+                                    type="button"
+                                    className={`bp-quiz-opt ${selected ? 'selected' : ''} ${stateClass}`}
+                                    onClick={() =>
+                                      setQuizAnswers((prev) => ({ ...prev, [q.id]: oIdx }))
+                                    }
+                                  >
+                                    <span className="bp-quiz-opt-num">{oIdx + 1}</span>
+                                    <span>{opt}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {isAnswered && (
+                              <div className={`bp-quiz-feedback ${isRight ? 'ok' : 'warn'}`}>
+                                <strong>
+                                  {isRight
+                                    ? '✅ 정답입니다! 시니어 설계 감각을 정확히 잡으셨어요.'
+                                    : '💡 아깝습니다! 실무에선 아래 이유로 정답을 선택합니다.'}
+                                </strong>
+                                <p>{q.explanation}</p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {renderStepFooter(6)}
             </section>

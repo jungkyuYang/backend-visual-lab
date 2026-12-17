@@ -16,7 +16,7 @@ describe('Real-World System Design Blueprints API', () => {
     db.close();
   });
 
-  it('GET /api/blueprints returns all 4 domain blueprints with requirement options', async () => {
+  it('GET /api/blueprints returns all 6 domain blueprints with requirement options', async () => {
     const res = await app.request('/api/blueprints');
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
@@ -29,6 +29,8 @@ describe('Real-World System Design Blueprints API', () => {
       'payment',
       'minigame',
       'toss-scale',
+      'chat-sns',
+      'booking',
     ]);
     for (const domain of body.domains) {
       expect(domain.requirements.length).toBe(4);
@@ -80,8 +82,8 @@ describe('Real-World System Design Blueprints API', () => {
     expect(scaleBody.evaluation.nodes.find((n) => n.id === 'app-lock')?.active).toBe(true);
   });
 
-  it('POST /api/blueprints/evaluate supports payment, minigame, and toss-scale domains and rejects invalid input', async () => {
-    for (const domainId of ['payment', 'minigame', 'toss-scale']) {
+  it('POST /api/blueprints/evaluate supports all 6 domains with full engineering & quiz packs and rejects invalid input', async () => {
+    for (const domainId of ['ecommerce', 'payment', 'minigame', 'toss-scale', 'chat-sns', 'booking']) {
       const res = await app.request('/api/blueprints/evaluate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -105,6 +107,7 @@ describe('Real-World System Design Blueprints API', () => {
               styleComparisons: unknown[];
               designPatterns: unknown[];
             };
+            quiz: Array<{ options: string[]; correctIndex: number }>;
           };
         };
       };
@@ -124,6 +127,12 @@ describe('Real-World System Design Blueprints API', () => {
       expect(data.evaluation.engineering.devopsPlaybook.monitoringMetrics.length).toBe(3);
       expect(data.evaluation.engineering.architectureAndPatterns.styleComparisons.length).toBe(4);
       expect(data.evaluation.engineering.architectureAndPatterns.designPatterns.length).toBe(4);
+      expect(data.evaluation.engineering.quiz.length).toBe(3);
+      for (const q of data.evaluation.engineering.quiz) {
+        expect(q.options.length).toBe(3);
+        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(3);
+      }
     }
 
     const badRes = await app.request('/api/blueprints/evaluate', {

@@ -1,8 +1,8 @@
 import type { DomainEngineeringPack, DomainId } from './types.js';
 
 export const ENGINEERING_PACKS: Record<
-  DomainId,
-  Omit<DomainEngineeringPack, 'architectureAndPatterns'>
+  Exclude<DomainId, 'chat-sns' | 'booking'>,
+  Omit<DomainEngineeringPack, 'architectureAndPatterns' | 'quiz'>
 > = {
   ecommerce: {
     erdTables: [

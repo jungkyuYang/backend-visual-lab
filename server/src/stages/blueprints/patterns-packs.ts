@@ -47,7 +47,10 @@ export const ARCHITECTURE_STYLE_MATRIX: ArchitectureStyleComparison[] = [
   },
 ];
 
-export const ARCHITECTURE_AND_PATTERNS_PACKS: Record<DomainId, ArchitectureAndPatternsPack> = {
+export const ARCHITECTURE_AND_PATTERNS_PACKS: Record<
+  Exclude<DomainId, 'chat-sns' | 'booking'>,
+  ArchitectureAndPatternsPack
+> = {
   ecommerce: {
     recommendedStyleId: 'modular-monolith',
     recommendedReason:

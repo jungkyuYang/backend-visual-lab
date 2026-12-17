@@ -1,4 +1,10 @@
-export type DomainId = 'ecommerce' | 'payment' | 'minigame' | 'toss-scale';
+export type DomainId =
+  | 'ecommerce'
+  | 'payment'
+  | 'minigame'
+  | 'toss-scale'
+  | 'chat-sns'
+  | 'booking';
 
 export type ArchitectureZone = 'client' | 'edge' | 'app' | 'async' | 'data';
 
@@ -184,6 +190,14 @@ export interface ArchitectureAndPatternsPack {
   designPatterns: DesignPatternCriteria[];
 }
 
+export interface ArchitectQuizQuestion {
+  id: string;
+  scenario: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export interface DomainEngineeringPack {
   erdTables: ErdTableBox[];
   erdRelations: ErdRelation[];
@@ -192,6 +206,7 @@ export interface DomainEngineeringPack {
   scalingPlaybook: ScalingPlaybook;
   devopsPlaybook: DevopsPlaybook;
   architectureAndPatterns: ArchitectureAndPatternsPack;
+  quiz: ArchitectQuizQuestion[];
 }
 
 export interface DomainBlueprintDefinition {

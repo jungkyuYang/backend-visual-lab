@@ -1,6 +1,10 @@
+import { EXTRA_BLUEPRINTS } from './extra-domains.js';
 import type { DomainBlueprintDefinition, DomainId } from './types.js';
 
-export const BLUEPRINT_CATALOG: Record<DomainId, DomainBlueprintDefinition> = {
+const CORE_BLUEPRINT_CATALOG: Record<
+  Exclude<DomainId, 'chat-sns' | 'booking'>,
+  DomainBlueprintDefinition
+> = {
   ecommerce: {
     id: 'ecommerce',
     badge: 'CASE 01 · E-COMMERCE',
@@ -1131,4 +1135,16 @@ export const BLUEPRINT_CATALOG: Record<DomainId, DomainBlueprintDefinition> = {
   },
 };
 
-export const BLUEPRINT_ORDER: DomainId[] = ['ecommerce', 'payment', 'minigame', 'toss-scale'];
+export const BLUEPRINT_CATALOG: Record<DomainId, DomainBlueprintDefinition> = {
+  ...CORE_BLUEPRINT_CATALOG,
+  ...EXTRA_BLUEPRINTS,
+};
+
+export const BLUEPRINT_ORDER: DomainId[] = [
+  'ecommerce',
+  'payment',
+  'minigame',
+  'toss-scale',
+  'chat-sns',
+  'booking',
+];

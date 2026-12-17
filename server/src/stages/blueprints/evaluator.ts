@@ -1,6 +1,11 @@
 import { BLUEPRINT_CATALOG, BLUEPRINT_ORDER } from './catalog.js';
 import { ENGINEERING_PACKS } from './engineering-packs.js';
+import {
+  EXTRA_ARCHITECTURE_AND_PATTERNS,
+  EXTRA_ENGINEERING_PACKS,
+} from './extra-domains.js';
 import { ARCHITECTURE_AND_PATTERNS_PACKS } from './patterns-packs.js';
+import { ARCHITECT_QUIZ_PACKS } from './quiz-packs.js';
 import type {
   ArchitectureDecisionDelta,
   BlueprintEvaluation,
@@ -117,6 +122,15 @@ export function evaluateBlueprint(
     complexitySummary = `선택한 ${enabledRequirements.length}개 고난도 요구사항이 모두 켜져 대기열·격리·복제·비동기 버스까지 동원된 시니어급 아키텍처입니다.`;
   }
 
+  const allEngineering = {
+    ...ENGINEERING_PACKS,
+    ...EXTRA_ENGINEERING_PACKS,
+  };
+  const allArchPatterns = {
+    ...ARCHITECTURE_AND_PATTERNS_PACKS,
+    ...EXTRA_ARCHITECTURE_AND_PATTERNS,
+  };
+
   return {
     domain: {
       id: def.id,
@@ -142,8 +156,9 @@ export function evaluateBlueprint(
     decisions,
     risks,
     engineering: {
-      ...ENGINEERING_PACKS[domainId],
-      architectureAndPatterns: ARCHITECTURE_AND_PATTERNS_PACKS[domainId],
+      ...allEngineering[domainId],
+      architectureAndPatterns: allArchPatterns[domainId],
+      quiz: ARCHITECT_QUIZ_PACKS[domainId],
     },
   };
 }

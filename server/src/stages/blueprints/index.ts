@@ -31,7 +31,8 @@ export function createBlueprintsRouter(): Hono {
         {
           ok: false,
           code: 'UNKNOWN_DOMAIN',
-          message: '지원하는 도메인은 ecommerce, payment, minigame, toss-scale 4가지입니다.',
+          message:
+            '지원하는 도메인은 ecommerce, payment, minigame, toss-scale, chat-sns, booking 6가지입니다.',
         },
         400,
       );
