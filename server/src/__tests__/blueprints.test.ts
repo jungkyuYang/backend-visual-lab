@@ -1,0 +1,112 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { createApp } from '../app.js';
+import { createDatabase, type LabDatabase } from '../db/sqlite.js';
+
+describe('Real-World System Design Blueprints API', () => {
+  let db: LabDatabase;
+  let app: ReturnType<typeof createApp>;
+
+  beforeAll(() => {
+    db = createDatabase(':memory:');
+    app = createApp(db);
+  });
+
+  afterAll(() => {
+    db.close();
+  });
+
+  it('GET /api/blueprints returns all 4 domain blueprints with requirement options', async () => {
+    const res = await app.request('/api/blueprints');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      ok: boolean;
+      domains: Array<{ id: string; requirements: Array<{ id: string }> }>;
+    };
+    expect(body.ok).toBe(true);
+    expect(body.domains.map((d) => d.id)).toEqual([
+      'ecommerce',
+      'payment',
+      'minigame',
+      'toss-scale',
+    ]);
+    for (const domain of body.domains) {
+      expect(domain.requirements.length).toBe(4);
+    }
+  });
+
+  it('POST /api/blueprints/evaluate morphs ecommerce architecture from MVP to Distributed when toggling requirements', async () => {
+    const mvpRes = await app.request('/api/blueprints/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domainId: 'ecommerce', enabledRequirements: [] }),
+    });
+    expect(mvpRes.status).toBe(200);
+    const mvpBody = (await mvpRes.json()) as {
+      ok: boolean;
+      evaluation: {
+        complexityTier: string;
+        activeNodeCount: number;
+        decisions: unknown[];
+        nodes: Array<{ id: string; active: boolean }>;
+      };
+    };
+    expect(mvpBody.evaluation.complexityTier).toBe('mvp-single');
+    expect(mvpBody.evaluation.activeNodeCount).toBe(3);
+    expect(mvpBody.evaluation.decisions.length).toBe(0);
+
+    const scaleRes = await app.request('/api/blueprints/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        domainId: 'ecommerce',
+        enabledRequirements: ['flash_sale', 'pg_payment', 'catalog_search', 'multi_server'],
+      }),
+    });
+    expect(scaleRes.status).toBe(200);
+    const scaleBody = (await scaleRes.json()) as {
+      ok: boolean;
+      evaluation: {
+        complexityTier: string;
+        activeNodeCount: number;
+        totalNodeCount: number;
+        decisions: unknown[];
+        nodes: Array<{ id: string; active: boolean }>;
+      };
+    };
+    expect(scaleBody.evaluation.complexityTier).toBe('distributed-scale');
+    expect(scaleBody.evaluation.activeNodeCount).toBe(scaleBody.evaluation.totalNodeCount);
+    expect(scaleBody.evaluation.decisions.length).toBe(4);
+    expect(scaleBody.evaluation.nodes.find((n) => n.id === 'app-lock')?.active).toBe(true);
+  });
+
+  it('POST /api/blueprints/evaluate supports payment, minigame, and toss-scale domains and rejects invalid input', async () => {
+    for (const domainId of ['payment', 'minigame', 'toss-scale']) {
+      const res = await app.request('/api/blueprints/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domainId }),
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as {
+        ok: boolean;
+        evaluation: {
+          domain: { id: string; schemas: unknown[]; scalePhases: unknown[] };
+          risks: unknown[];
+        };
+      };
+      expect(data.ok).toBe(true);
+      expect(data.evaluation.domain.id).toBe(domainId);
+      expect(data.evaluation.domain.schemas.length).toBeGreaterThanOrEqual(3);
+      expect(data.evaluation.domain.scalePhases.length).toBe(3);
+      expect(data.evaluation.risks.length).toBeGreaterThanOrEqual(4);
+    }
+
+    const badRes = await app.request('/api/blueprints/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domainId: 'unknown-service' }),
+    });
+    expect(badRes.status).toBe(400);
+  });
+});

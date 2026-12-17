@@ -38,6 +38,11 @@ backend-visual-lab/
 │       ├── app.ts                        # Composition Root (DI 조립)
 │       ├── index.ts                      # HTTP 포트 바인딩
 │       └── stages/
+│           ├── blueprints/               # 실전 4대 도메인 요구사항 -> 아키텍처 규칙 엔진
+│           │   ├── types.ts              # 도메인/노드/트레이드오프/리스크 계약
+│           │   ├── catalog.ts            # 쇼핑몰·결제·게임·토스급 설계 카탈로그
+│           │   ├── evaluator.ts          # 요구사항 조합 -> 실시간 아키텍처 그래프 계산기
+│           │   └── index.ts              # GET /api/blueprints, POST /api/blueprints/evaluate
 │           ├── stage0~6-*.ts             # 각 메커니즘별 집중 실습 모듈
 │           └── stage7-architecture/      # 4계층 분리 + DI 정석 레퍼런스
 │               ├── types.ts              # 도메인 타입 & Repository 인터페이스
@@ -54,7 +59,7 @@ backend-visual-lab/
 
 ### ADR-002: 왜 `createApp(db)`로 DB를 외부 주입(DI)했는가?
 * **운영/테스트 DB 완전 격리**: [index.ts](../server/src/index.ts)에서는 디스크 파일(`server/data/lab.db`)을 주입하고, Vitest 테스트에서는 `createDatabase(':memory:')`를 주입합니다.
-* 덕분에 테스트를 100번 돌려도 실제 실습 DB가 오염되지 않고, 26개 통합 테스트가 2초 안에 끝납니다.
+* 덕분에 테스트를 100번 돌려도 실제 실습 DB가 오염되지 않고, 29개 통합 테스트가 3초 안에 끝납니다.
 
 ### ADR-003: 왜 Docker 대신 Node 22 내장 `node:sqlite`로 시작했는가?
 * **0마찰 학습 우선**: Docker 설치·컨테이너 오류 때문에 백엔드 입문 단계에서 지치는 문제를 없애기 위해 `npm install && npm run dev` 10초 실행을 1차 목표로 잡았습니다.
@@ -63,3 +68,7 @@ backend-visual-lab/
 ### ADR-004: 언제 4계층으로 나누고, 언제 나누지 않는가?
 * **Stage 0~5**: 학습자가 한 화면에서 요청→SQL 흐름을 직관적으로 따라가야 하므로 의도적으로 단순 라우터 구조를 택했습니다.
 * **Stage 7**: 비즈니스 규칙(할인율·최소주문·중복 검사)과 저장소 교체(SQLite ↔ In-Memory)가 필요한 실무 상황을 가정해 `Middleware → Controller → Service → Repository`로 정석 분리했습니다.
+
+### ADR-005: 왜 Bottom-Up 실습(Stage 0~7)에 Top-Down 실전 설계 스튜디오(`Blueprints`)를 결합했는가?
+* **단편 지식 → 실전 설계력 전환**: HTTP·인덱스·락·멱등성·캐시를 따로 배워도 "쇼핑몰 만들어줘", "간단한 게임 만들어줘" 같은 실제 요구사항 앞에서 무엇을 먼저 고르고 무엇을 빼야 할지 막막합니다.
+* **요구사항 기반 규칙 엔진**: `server/src/stages/blueprints/evaluator.ts`가 4대 도메인(쇼핑몰·결제/송금·미니게임·토스급 대형 핀테크)의 요구사항 조합을 평가해 **MVP(3개 노드) → 성장기 → 대규모 분산 아키텍처**로의 진화, 트레이드오프, 핵심 DB 스키마, 치명적 함정과 Stage 0~7 실습 딥링크를 1:1로 연결합니다.

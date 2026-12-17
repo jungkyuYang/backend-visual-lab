@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 
 import type { LabDatabase } from './db/sqlite.js';
+import { createBlueprintsRouter } from './stages/blueprints/index.js';
 import { createStage0Router } from './stages/stage0-http-db.js';
 import { createStage1Router } from './stages/stage1-event-loop.js';
 import { createStage2Router } from './stages/stage2-auth.js';
@@ -26,6 +27,7 @@ export function createApp(db: LabDatabase): Hono {
     }),
   );
 
+  app.route('/api/blueprints', createBlueprintsRouter());
   app.route('/api/stage0', createStage0Router(db));
   app.route('/api/stage1', createStage1Router());
   app.route('/api/stage2', createStage2Router(db));

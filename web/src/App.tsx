@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Compass, Layers } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, Layers, Map } from 'lucide-react';
 
+import { BlueprintStudioView } from './stages/blueprints/BlueprintStudioView';
 import { ArchitectureMapView } from './stages/overview/ArchitectureMapView';
 import { STAGE_ROADMAP } from './stages/stage0/stage0-content';
 import { Stage0View } from './stages/stage0/Stage0View';
@@ -12,10 +13,10 @@ import { Stage5View } from './stages/stage5/Stage5View';
 import { Stage6View } from './stages/stage6/Stage6View';
 import { Stage7View } from './stages/stage7/Stage7View';
 
-type ActiveTab = 'overview' | number;
+type ActiveTab = 'overview' | 'blueprints' | number;
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('blueprints');
 
   const selectTab = (tab: ActiveTab) => {
     setActiveTab(tab);
@@ -25,6 +26,9 @@ export function App() {
   const renderContent = () => {
     if (activeTab === 'overview') {
       return <ArchitectureMapView onSelectStage={(id) => selectTab(id)} />;
+    }
+    if (activeTab === 'blueprints') {
+      return <BlueprintStudioView onSelectStage={(id) => selectTab(id)} />;
     }
     switch (activeTab) {
       case 0:
@@ -60,12 +64,12 @@ export function App() {
       <aside className="sidebar">
         <div className="brand-box">
           <span className="brand-badge">
-            <Layers size={12} /> Zero to Senior · 8 Labs Live
+            <Layers size={12} /> Zero to Senior · 10 Views Live
           </span>
           <h1 className="brand-title">Backend Visual Lab</h1>
           <p className="brand-desc">
-            전체 흐름 지도로 큰 그림을 잡고, 실제 서버·DB에서 장애를 터뜨리고 고치며 배우는 백엔드
-            실습실
+            실전 서비스 설계(쇼핑몰·결제·게임·토스급)부터 10단계 흐름 지도와 실제 서버·DB 장애
+            실습까지 한 번에 배우는 백엔드 실습실
           </p>
         </div>
 
@@ -84,6 +88,22 @@ export function App() {
             </div>
             <span className="stage-btn-title">전체 아키텍처 흐름 지도</span>
             <span className="stage-btn-sub">요청 1건의 10단계 전체 여정</span>
+          </button>
+
+          <button
+            type="button"
+            className={`stage-btn ${activeTab === 'blueprints' ? 'active' : ''}`}
+            aria-current={activeTab === 'blueprints' ? 'page' : undefined}
+            onClick={() => selectTab('blueprints')}
+          >
+            <div className="stage-btn-top">
+              <span className="stage-num" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Map size={12} /> BLUEPRINTS
+              </span>
+              <span className="pill live">4 CASES</span>
+            </div>
+            <span className="stage-btn-title">실전 서비스 설계 스튜디오</span>
+            <span className="stage-btn-sub">쇼핑몰 · 결제 · 게임 · 토스급</span>
           </button>
 
           {STAGE_ROADMAP.map((stage) => (
@@ -124,6 +144,10 @@ export function App() {
               <ArrowLeft size={14} /> Stage {prevStage.id}: {prevStage.title}
             </button>
           ) : typeof activeTab === 'number' && activeTab === 0 ? (
+            <button type="button" className="btn" onClick={() => selectTab('blueprints')}>
+              <ArrowLeft size={14} /> 실전 서비스 설계 스튜디오
+            </button>
+          ) : activeTab === 'blueprints' ? (
             <button type="button" className="btn" onClick={() => selectTab('overview')}>
               <ArrowLeft size={14} /> 전체 아키텍처 지도
             </button>
@@ -131,20 +155,28 @@ export function App() {
             <span />
           )}
 
-          {nextStage ? (
+          {activeTab === 'overview' ? (
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => selectTab('blueprints')}
+            >
+              실전 서비스 설계(쇼핑몰·결제·게임·토스급) <ArrowRight size={14} />
+            </button>
+          ) : nextStage ? (
             <button
               type="button"
               className="btn primary"
               onClick={() => selectTab(nextStage.id)}
             >
-              {activeTab === 'overview'
-                ? `실습 시작 — Stage 0: ${nextStage.title}`
+              {activeTab === 'blueprints'
+                ? `기초 실습 시작 — Stage 0: ${nextStage.title}`
                 : `다음 단계 — Stage ${nextStage.id}: ${nextStage.title}`}{' '}
               <ArrowRight size={14} />
             </button>
           ) : (
-            <button type="button" className="btn primary" onClick={() => selectTab('overview')}>
-              <Compass size={14} /> 전체 아키텍처 지도로 복습하기
+            <button type="button" className="btn primary" onClick={() => selectTab('blueprints')}>
+              <Map size={14} /> 실전 서비스 설계로 돌아가기
             </button>
           )}
         </footer>
