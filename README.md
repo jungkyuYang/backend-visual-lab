@@ -1,49 +1,57 @@
-# Backend Visual Lab — 0부터 시니어까지 눈으로 이해하는 백엔드 실습실
+# Backend Visual Lab — 0부터 시니어까지 눈으로 이해하는 백엔드 설계 & 실습실
 
 > **"초등학생도 이해할 수 있게 설명할 수 있어야 진짜 내 지식이다."** (파인만 기법)
 
-프론트엔드 개발자가 백엔드 지식 0에서 시작해, **실제 Node.js 서버와 실제 데이터베이스에서 직접 장애를 터뜨리고 한 단계씩 고치며 시니어 수준의 백엔드 아키텍처까지 체화**하기 위해 만든 인터랙티브 실습 저장소입니다.
+백엔드 지식 0에서 시작해 **① 실전 서비스(쇼핑몰·결제·게임·토스급)를 6단계 순서대로 직접 설계**하고, **② 실제 Node.js + Hono + SQLite 서버에서 장애를 직접 터뜨리고 고치며 시니어 수준의 백엔드 아키텍처까지 체화**하기 위해 만든 인터랙티브 시각화 플랫폼입니다.
 
-가짜 프론트엔드 시뮬레이션(`setTimeout`)을 쓰지 않고, 모든 단계가 **실제 서버 + 실제 DB + 자동화된 통합 테스트**로 동작합니다.
+가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **실제 서버 + 실제 DB + 13종 데이터 연동 SVG 시각화 모델 + 29개 통합 테스트**로 동작합니다.
 
 ---
 
 ## 빠른 실행 (Docker 없이 10초 실행)
 
-- **요구사항**: Node.js `>= 22.5` (내장 `node:sqlite` 사용 — 별도 네이티브 빌드 불필요)
+- **요구사항**: Node.js `>= 22.5` (내장 `node:sqlite` 사용 — 별도 네이티브 빌드·Docker 불필요)
 
 ```bash
 npm install
 npm run dev
 ```
 
-- 시각화 웹: `http://localhost:5173`
-- 실제 백엔드 API 서버: `http://localhost:4000`
-- 통합 테스트 실행: `npm test`
-- 전체 타입체크 & 빌드: `npm run typecheck && npm run build`
+- **시각화 웹 UI**: `http://localhost:5173`
+- **실제 백엔드 API 서버**: `http://localhost:4000` (`/api/health`)
+- **전체 통합 테스트 (29 tests)**: `npm test`
+- **엄격 타입체크 & 프로덕션 빌드**: `npm run typecheck && npm run build`
 
 ---
 
-## 전체 흐름 지도 & 8단계 학습 로드맵 (Overview + Stage 0 → Stage 7)
+## 처음 보는 분을 위한 4-파트 학습 흐름 (STEP A → D)
 
-> 이 프로젝트의 계층 분리 기준·DI 테스트 격리·확장 전략은 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)에 정리되어 있습니다.
+> 이 프로젝트의 계층 분리 기준·DI 테스트 격리·ADR은 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)에 정리되어 있습니다.
 
-| Stage | 비유 | 다루는 핵심 개념 | 상태 |
-| :--- | :--- | :--- | :---: |
-| **Overview** | 전체 아키텍처 흐름 지도 | 요청 1건이 입구(429)→인증(401)→계층→멱등성→락→DB→Pub/Sub까지 흐르는 10단계 시뮬레이터 | **LIVE** |
-| **Stage 0** | 식당 주문과 주방 장부 | HTTP Method/Path · 상태코드(200/201/400/404) · 서버 검증 · SQLite 영속성 · Parameterized Query | **LIVE** |
-| **Stage 1** | 출입 명부 & 1인 셰프 주방 | CORS/Preflight · Node.js Event Loop · CPU 블로킹 장애 재현 · `worker_threads` 오프로드 | **LIVE** |
-| **Stage 2** | 놀이공원 팔찌 vs 도장 티켓 | HMAC-SHA256 JWT · 서명 변조 탐지 · Refresh Token Rotation · 동시 401 갱신 Race Condition | **LIVE** |
-| **Stage 3** | 목차 없는 책 vs 목차 있는 책 | SQL 10만 행 Full Scan vs B-Tree Index · `EXPLAIN QUERY PLAN` 실측 비교 | **LIVE** |
-| **Stage 4** | ATM 2대에서 동시에 출금하기 | 트랜잭션(ACID) · Lost Update 동시성 버그 · 낙관적 락 vs 원자적 트랜잭션 | **LIVE** |
-| **Stage 5** | 엘리베이터 버튼 & 주문 번호표 | 멱등성(`Idempotency-Key`) · 중복 결제 재현 & In-Flight Coalescing 방어 | **LIVE** |
-| **Stage 6** | 냉동창고(DB) vs 카운터 메모장 | Cache Stampede vs Singleflight · Token Bucket Rate Limit(429) · 다중 노드 Pub/Sub | **LIVE** |
-| **Stage 7** | 1인 분식집 vs 4계층 레스토랑 | Middleware · Controller · Service · Repository 분리 & 실시간 DI 저장소 스왑(SQLite ↔ In-Memory) | **LIVE** |
+### STEP A · 여기서 시작! (큰 그림 & 실전 설계 — Top-Down)
+
+| 메뉴 | 핵심 내용 | 시각화 모델 |
+| :--- | :--- | :--- |
+| **1. 실전 설계 가이드 (6단계 따라하기)** | **쇼핑몰 · 결제/송금 · 웹 게임 · 토스급 핀테크** 4대 사례를 `1. 서비스·비유 → 2. 요구사항·흐름도 → 3. 아키텍처·패턴 기준 → 4. DB(ERD)·실전 SQL → 5. 치명적 함정·방어책 → 6. 스택·Scale-Up/Out·맨땅 DevOps` 순서대로 학습 (`1단계씩 따라가기` / `6단계 전체 보기` 지원) | 요구사항 연동 변형 SVG · 아키텍처 스펙트럼 SVG · ERD 관계도 SVG · Scale-Up/Out SVG · CI/CD 롤백 파이프라인 SVG |
+| **2. 전체 흐름 지도 (Overview)** | 사용자가 버튼 1번을 누를 때 `429 Rate Limit → CORS/Loop → 401 JWT → 4-Layer DI → 멱등성 → 캐시 → 트랜잭션 락 → B-Tree DB → Pub/Sub`까지 흐르는 10단계 패킷 여정 | 실시간 패킷 이동 토폴로지 SVG |
+
+### STEP B~D · 실제 서버·DB 장애 재현 & 해결 실습 (Stage 0 → Stage 7 — Bottom-Up)
+
+| 파트 | Stage | 초등학생 비유 | 다루는 핵심 개념 (실제 API + SQLite) |
+| :--- | :--- | :--- | :--- |
+| **STEP B · 기초 원리** | **Stage 0** | 식당 주문과 주방 장부 | HTTP Method/Path · 상태코드(200/201/400/404) · 서버 검증 · SQLite 영속성 · Parameterized Query |
+| **STEP B · 기초 원리** | **Stage 1** | 출입 명부 & 1인 셰프 주방 | CORS/Preflight · Node.js Event Loop · CPU 블로킹 장애 재현 · `worker_threads` 오프로드 |
+| **STEP B · 기초 원리** | **Stage 2** | 놀이공원 팔찌 vs 도장 티켓 | HMAC-SHA256 JWT · 서명 변조 탐지 · Refresh Token Rotation · 5-Way 동시 갱신 Single-Flight |
+| **STEP C · 데이터·동시성** | **Stage 3** | 목차 없는 책 vs 목차 있는 책 | SQL 10만 행 Full Scan vs B-Tree Index · `EXPLAIN QUERY PLAN` 실측 비교 |
+| **STEP C · 데이터·동시성** | **Stage 4** | ATM 2대에서 동시에 출금하기 | 트랜잭션(ACID) · Lost Update 동시성 버그 · 낙관적 락 vs 원자적 트랜잭션 |
+| **STEP C · 데이터·동시성** | **Stage 5** | 엘리베이터 버튼 & 주문 번호표 | 멱등성(`Idempotency-Key`) · 중복 결제 재현 & In-Flight Coalescing 200 Replay 방어 |
+| **STEP D · 확장·아키텍처** | **Stage 6** | 냉동창고(DB) vs 카운터 메모장 | Cache Stampede vs Singleflight · Token Bucket Rate Limit(429) · 멀티노드 Pub/Sub |
+| **STEP D · 확장·아키텍처** | **Stage 7** | 1인 분식집 vs 4계층 레스토랑 | Middleware · Controller · Service · Repository 분리 & 실시간 DI 저장소 스왑(SQLite ↔ In-Memory) |
 
 ---
 
-## 설계 원칙
+## 핵심 엔지니어링 기준
 
-1. **4계단 학습 흐름**: ① 초등학생 1분 비유 → ② 실제 서버·DB 라이브 실험실 → ③ 비유↔실제 코드 1:1 해부 → ④ 시니어 트레이드오프 & 자동 테스트
-2. **Strict TypeScript**: `server`, `web` 모두 `"strict": true`, `"noUncheckedIndexedAccess": true`, `any` 0건 유지
-3. **한 단계씩 체화**: 한 번에 7단계를 생성하지 않고, Stage별로 개념 이해 → 직접 구현 → 테스트 통과 → 시각화로 누적합니다.
+1. **Top-Down + Bottom-Up 결합**: 실전 설계 스튜디오의 모든 함정·패턴·노드에서 클릭 1번으로 해당 `Stage 0~7` 라이브 실습으로 바로 이동합니다.
+2. **Strict TypeScript**: `server`, `web` 모두 `"strict": true`, `"noUncheckedIndexedAccess": true` 0 에러 유지.
+3. **운영/테스트 DB 완전 격리**: 운영 실행은 `server/data/lab.db`, Vitest 통합 테스트 29건은 `:memory:` SQLite를 DI 주입해 부작용 없이 2~3초 내 전수 검증합니다.

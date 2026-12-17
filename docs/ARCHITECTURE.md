@@ -39,8 +39,10 @@ backend-visual-lab/
 │       ├── index.ts                      # HTTP 포트 바인딩
 │       └── stages/
 │           ├── blueprints/               # 실전 4대 도메인 요구사항 -> 아키텍처 규칙 엔진
-│           │   ├── types.ts              # 도메인/노드/트레이드오프/리스크 계약
+│           │   ├── types.ts              # 도메인/노드/ERD/SQL/스택/DevOps/패턴 계약
 │           │   ├── catalog.ts            # 쇼핑몰·결제·게임·토스급 설계 카탈로그
+│           │   ├── engineering-packs.ts  # 4대 도메인 ERD·실전 SQL·스택·Scale·DevOps 팩
+│           │   ├── patterns-packs.ts     # 아키텍처 스타일 스펙트럼 & 디자인 패턴 선정 기준
 │           │   ├── evaluator.ts          # 요구사항 조합 -> 실시간 아키텍처 그래프 계산기
 │           │   └── index.ts              # GET /api/blueprints, POST /api/blueprints/evaluate
 │           ├── stage0~6-*.ts             # 각 메커니즘별 집중 실습 모듈

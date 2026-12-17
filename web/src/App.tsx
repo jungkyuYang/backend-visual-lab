@@ -173,6 +173,7 @@ export function App() {
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '12px',
+            flexWrap: 'wrap',
             marginTop: '12px',
             paddingTop: '20px',
             borderTop: '1px solid var(--border)',
@@ -183,24 +184,32 @@ export function App() {
               <ArrowLeft size={14} /> Stage {prevStage.id}: {prevStage.title}
             </button>
           ) : typeof activeTab === 'number' && activeTab === 0 ? (
-            <button type="button" className="btn" onClick={() => selectTab('blueprints')}>
-              <ArrowLeft size={14} /> 실전 서비스 설계 스튜디오
-            </button>
-          ) : activeTab === 'blueprints' ? (
             <button type="button" className="btn" onClick={() => selectTab('overview')}>
-              <ArrowLeft size={14} /> 전체 아키텍처 지도
+              <ArrowLeft size={14} /> 2. 전체 흐름 지도
+            </button>
+          ) : activeTab === 'overview' ? (
+            <button type="button" className="btn" onClick={() => selectTab('blueprints')}>
+              <ArrowLeft size={14} /> 1. 실전 설계 가이드
             </button>
           ) : (
             <span />
           )}
 
-          {activeTab === 'overview' ? (
+          {activeTab === 'blueprints' ? (
             <button
               type="button"
               className="btn primary"
-              onClick={() => selectTab('blueprints')}
+              onClick={() => selectTab('overview')}
             >
-              실전 서비스 설계(쇼핑몰·결제·게임·토스급) <ArrowRight size={14} />
+              다음 파트 — 2. 전체 흐름 지도(요청 1건의 10단계 여정) <ArrowRight size={14} />
+            </button>
+          ) : activeTab === 'overview' && nextStage ? (
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => selectTab(nextStage.id)}
+            >
+              기초 실습 시작 — Stage 0: {nextStage.title} <ArrowRight size={14} />
             </button>
           ) : nextStage ? (
             <button
@@ -208,14 +217,11 @@ export function App() {
               className="btn primary"
               onClick={() => selectTab(nextStage.id)}
             >
-              {activeTab === 'blueprints'
-                ? `기초 실습 시작 — Stage 0: ${nextStage.title}`
-                : `다음 단계 — Stage ${nextStage.id}: ${nextStage.title}`}{' '}
-              <ArrowRight size={14} />
+              다음 단계 — Stage {nextStage.id}: {nextStage.title} <ArrowRight size={14} />
             </button>
           ) : (
             <button type="button" className="btn primary" onClick={() => selectTab('blueprints')}>
-              <Map size={14} /> 실전 서비스 설계로 돌아가기
+              <Map size={14} /> 1. 실전 설계 가이드로 복습하기
             </button>
           )}
         </footer>
