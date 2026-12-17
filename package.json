@@ -14,7 +14,8 @@
     "test": "npm run test -w server",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "build": "npm run build -w server && npm run build -w web"
+    "build": "npm run build -w server && npm run build -w web",
+    "qa:ui": "node scripts/run-ui-gate.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

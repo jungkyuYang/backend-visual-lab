@@ -34,8 +34,29 @@ interface BlueprintTopologySvgProps {
   onSelectNode: (nodeId: string) => void;
 }
 
-const NODE_W = 128;
-const NODE_H = 70;
+const NODE_W = 132;
+const NODE_H = 68;
+
+const ZONE_LAYOUT: Record<
+  BlueprintNodeItem['zone'],
+  { col: number; cx: number; rectX: number; rectW: number }
+> = {
+  client: { col: 0, cx: 82, rectX: 8, rectW: 148 },
+  edge: { col: 1, cx: 294, rectX: 220, rectW: 148 },
+  app: { col: 2, cx: 506, rectX: 432, rectW: 148 },
+  async: { col: 3, cx: 718, rectX: 644, rectW: 148 },
+  data: { col: 4, cx: 930, rectX: 856, rectW: 148 },
+};
+
+function mapNodeCoords(node: BlueprintNodeItem) {
+  const zone = ZONE_LAYOUT[node.zone];
+  // Shift node vertical band slightly down (y + 22) to leave clean top/bottom arc lanes for cross-column edges
+  return {
+    cx: zone.cx,
+    cy: node.y + 22,
+    col: zone.col,
+  };
+}
 
 function zonePalette(zone: BlueprintNodeItem['zone'], active: boolean) {
   if (!active) {
@@ -89,7 +110,13 @@ export function BlueprintTopologySvg({
   selectedNodeId,
   onSelectNode,
 }: BlueprintTopologySvgProps) {
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const positioned = new Map(
+    nodes.map((n) => [n.id, { node: n, ...mapNodeCoords(n) }]),
+  );
+
+  // Track used top/bottom skip-column arc lanes so multiple cross-column edges never overlap each other
+  let topArcCount = 0;
+  let bottomArcCount = 0;
 
   return (
     <div className="visual-model-frame">
@@ -101,7 +128,7 @@ export function BlueprintTopologySvg({
       </div>
 
       <svg
-        viewBox="0 0 864 348"
+        viewBox="0 0 1012 406"
         className="visual-model-svg"
         role="img"
         aria-label="요구사항에 따라 동적으로 변형되는 실전 백엔드 아키텍처 설계도"
@@ -125,28 +152,28 @@ export function BlueprintTopologySvg({
         </defs>
 
         {/* 5 Architectural Zone Columns */}
-        <rect x="10" y="16" width="136" height="316" rx="12" fill="#ffffff" stroke="#e2e8f0" strokeDasharray="4 4" />
-        <text x="78" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#64748b">
+        <rect x={ZONE_LAYOUT.client.rectX} y="48" width={ZONE_LAYOUT.client.rectW} height="308" rx="12" fill="#ffffff" stroke="#e2e8f0" strokeDasharray="4 4" />
+        <text x={ZONE_LAYOUT.client.cx} y="68" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#64748b">
           1. CLIENT
         </text>
 
-        <rect x="160" y="16" width="176" height="316" rx="12" fill="#fffbeb" fillOpacity="0.45" stroke="#fde68a" />
-        <text x="248" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#b45309">
+        <rect x={ZONE_LAYOUT.edge.rectX} y="48" width={ZONE_LAYOUT.edge.rectW} height="308" rx="12" fill="#fffbeb" fillOpacity="0.45" stroke="#fde68a" />
+        <text x={ZONE_LAYOUT.edge.cx} y="68" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#b45309">
           2. EDGE · 입구 방어
         </text>
 
-        <rect x="348" y="16" width="168" height="316" rx="12" fill="#eff6ff" fillOpacity="0.55" stroke="#bfdbfe" />
-        <text x="432" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#1d4ed8">
+        <rect x={ZONE_LAYOUT.app.rectX} y="48" width={ZONE_LAYOUT.app.rectW} height="308" rx="12" fill="#eff6ff" fillOpacity="0.55" stroke="#bfdbfe" />
+        <text x={ZONE_LAYOUT.app.cx} y="68" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#1d4ed8">
           3. APP CORE · 로직
         </text>
 
-        <rect x="528" y="16" width="176" height="316" rx="12" fill="#f5f3ff" fillOpacity="0.5" stroke="#ddd6fe" />
-        <text x="616" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#6d28d9">
+        <rect x={ZONE_LAYOUT.async.rectX} y="48" width={ZONE_LAYOUT.async.rectW} height="308" rx="12" fill="#f5f3ff" fillOpacity="0.5" stroke="#ddd6fe" />
+        <text x={ZONE_LAYOUT.async.cx} y="68" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#6d28d9">
           4. CACHE · QUEUE · 외부
         </text>
 
-        <rect x="714" y="16" width="140" height="316" rx="12" fill="#ecfdf5" fillOpacity="0.55" stroke="#a7f3d0" />
-        <text x="784" y="36" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#047857">
+        <rect x={ZONE_LAYOUT.data.rectX} y="48" width={ZONE_LAYOUT.data.rectW} height="308" rx="12" fill="#ecfdf5" fillOpacity="0.55" stroke="#a7f3d0" />
+        <text x={ZONE_LAYOUT.data.cx} y="68" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#047857">
           5. DATA · 저장
         </text>
 
@@ -154,33 +181,91 @@ export function BlueprintTopologySvg({
         {[...edges]
           .sort((a, b) => Number(a.active) - Number(b.active))
           .map((edge) => {
-            const from = nodeMap.get(edge.from);
-            const to = nodeMap.get(edge.to);
+            const from = positioned.get(edge.from);
+            const to = positioned.get(edge.to);
             if (!from || !to) return null;
 
-            const dx = to.x - from.x;
-            const dy = to.y - from.y;
-            let x1 = from.x;
-            let y1 = from.y;
-            let x2 = to.x;
-            let y2 = to.y;
+            const colSpan = Math.abs(to.col - from.col);
+            const stroke = edgeColor(edge.kind, edge.active);
+            const pillW = Math.min(62, Math.max(40, edge.label.length * 6.5 + 14));
 
-            if (Math.abs(dx) >= Math.abs(dy)) {
+            // Route cross-column edges (skipping >= 1 column) along dedicated top/bottom lanes so they NEVER cross a node box
+            if (colSpan >= 2) {
+              const useTopLane = from.cy < 200 && to.cy < 200;
+              let laneY: number;
+              let startY: number;
+              let endY: number;
+
+              if (useTopLane) {
+                laneY = 22 + (edge.active ? topArcCount++ : 0) * 18;
+                startY = from.cy - NODE_H / 2;
+                endY = to.cy - NODE_H / 2 - 4;
+              } else {
+                laneY = 384 - (edge.active ? bottomArcCount++ : 0) * 18;
+                startY = from.cy + NODE_H / 2;
+                endY = to.cy + NODE_H / 2 + 4;
+              }
+
+              const mx = (from.cx + to.cx) / 2;
+              // Quadratic control point so curve apex passes right through (mx, laneY)
+              const ctrlY = 2 * laneY - (startY + endY) / 2;
+              const pathD = `M ${from.cx} ${startY} Q ${mx} ${ctrlY} ${to.cx} ${endY}`;
+
+              return (
+                <g key={edge.id} opacity={edge.active ? 1 : 0.25}>
+                  <path
+                    d={pathD}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={edge.active ? 2.2 : 1.2}
+                    strokeDasharray={edge.active ? undefined : '4 4'}
+                    className={edge.active ? 'svg-flow-pipe' : undefined}
+                    markerEnd={edgeMarker(edge.kind, edge.active)}
+                  />
+                  {edge.active && (
+                    <g transform={`translate(${mx}, ${laneY})`}>
+                      <rect
+                        x={-pillW / 2}
+                        y="-8"
+                        width={pillW}
+                        height="16"
+                        rx="8"
+                        fill="#ffffff"
+                        stroke={stroke}
+                        strokeWidth="1"
+                      />
+                      <text x="0" y="2.5" textAnchor="middle" fontSize="8" fontWeight="800" fill={stroke}>
+                        {edge.label}
+                      </text>
+                    </g>
+                  )}
+                </g>
+              );
+            }
+
+            // Adjacent-column or same-column straight pipe (80px clear gap between columns -> zero overlap!)
+            const dx = to.cx - from.cx;
+            const dy = to.cy - from.cy;
+            let x1 = from.cx;
+            let y1 = from.cy;
+            let x2 = to.cx;
+            let y2 = to.cy;
+
+            if (colSpan === 1) {
               const dir = dx >= 0 ? 1 : -1;
-              x1 = from.x + dir * (NODE_W / 2 - 2);
-              x2 = to.x - dir * (NODE_W / 2 + 4);
+              x1 = from.cx + dir * (NODE_W / 2);
+              x2 = to.cx - dir * (NODE_W / 2 + 4);
             } else {
               const dir = dy >= 0 ? 1 : -1;
-              y1 = from.y + dir * (NODE_H / 2 - 2);
-              y2 = to.y - dir * (NODE_H / 2 + 4);
+              y1 = from.cy + dir * (NODE_H / 2);
+              y2 = to.cy - dir * (NODE_H / 2 + 4);
             }
 
             const mx = (x1 + x2) / 2;
             const my = (y1 + y2) / 2;
-            const stroke = edgeColor(edge.kind, edge.active);
 
             return (
-              <g key={edge.id} opacity={edge.active ? 1 : 0.35}>
+              <g key={edge.id} opacity={edge.active ? 1 : 0.3}>
                 <line
                   x1={x1}
                   y1={y1}
@@ -194,8 +279,17 @@ export function BlueprintTopologySvg({
                 />
                 {edge.active && (
                   <g transform={`translate(${mx}, ${my})`}>
-                    <rect x="-28" y="-9" width="56" height="16" rx="8" fill="#ffffff" stroke={stroke} strokeWidth="1" />
-                    <text x="0" y="2.5" textAnchor="middle" fontSize="8.2" fontWeight="800" fill={stroke}>
+                    <rect
+                      x={-pillW / 2}
+                      y="-8"
+                      width={pillW}
+                      height="16"
+                      rx="8"
+                      fill="#ffffff"
+                      stroke={stroke}
+                      strokeWidth="1"
+                    />
+                    <text x="0" y="2.5" textAnchor="middle" fontSize="8" fontWeight="800" fill={stroke}>
                       {edge.label}
                     </text>
                   </g>
@@ -206,10 +300,12 @@ export function BlueprintTopologySvg({
 
         {/* Architecture Nodes */}
         {nodes.map((node) => {
+          const pos = positioned.get(node.id);
+          if (!pos) return null;
           const palette = zonePalette(node.zone, node.active);
           const isSelected = selectedNodeId === node.id;
-          const x = node.x - NODE_W / 2;
-          const y = node.y - NODE_H / 2;
+          const x = pos.cx - NODE_W / 2;
+          const y = pos.cy - NODE_H / 2;
           const badgeText = node.alwaysOn
             ? '기본 필수'
             : node.active
@@ -246,40 +342,33 @@ export function BlueprintTopologySvg({
                 strokeWidth={node.active ? 2 : 1.4}
                 strokeDasharray={node.active ? undefined : '5 3'}
               />
-              {/* Top pill badge */}
               <rect
                 x={x + 8}
-                y={y + 7}
+                y={y + 6}
                 width={Math.min(NODE_W - 16, Math.max(54, badgeText.length * 7.2 + 12))}
                 height="15"
                 rx="7.5"
                 fill={palette.badge}
               />
-              <text
-                x={x + 14}
-                y={y + 17.5}
-                fontSize="8.3"
-                fontWeight="800"
-                fill="#ffffff"
-              >
+              <text x={x + 14} y={y + 16.5} fontSize="8.2" fontWeight="800" fill="#ffffff">
                 {badgeText}
               </text>
 
               <text
-                x={node.x}
-                y={y + 39}
+                x={pos.cx}
+                y={y + 38}
                 textAnchor="middle"
-                fontSize="10.8"
+                fontSize="10.6"
                 fontWeight="800"
                 fill={palette.title}
               >
                 {node.title}
               </text>
               <text
-                x={node.x}
-                y={y + 56}
+                x={pos.cx}
+                y={y + 54}
                 textAnchor="middle"
-                fontSize="8.8"
+                fontSize="8.6"
                 fontWeight="600"
                 fill={palette.sub}
               >

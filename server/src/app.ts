@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 
@@ -36,6 +38,31 @@ export function createApp(db: LabDatabase): Hono {
   app.route('/api/stage5', createStage5Router(db));
   app.route('/api/stage6', createStage6Router());
   app.route('/api/stage7', createStage7Router(db));
+
+  app.notFound((c) =>
+    c.json(
+      {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: `요청한 경로를 찾을 수 없습니다: ${c.req.method} ${c.req.path}`,
+      },
+      404,
+    ),
+  );
+
+  app.onError((err, c) => {
+    const requestId = crypto.randomUUID().slice(0, 8);
+    console.error(`[backend-visual-lab][${requestId}] Unhandled error on ${c.req.method} ${c.req.path}:`, err);
+    return c.json(
+      {
+        ok: false,
+        code: 'INTERNAL_SERVER_ERROR',
+        requestId,
+        message: '서버 내부 처리 중 예기치 않은 오류가 발생했습니다.',
+      },
+      500,
+    );
+  });
 
   return app;
 }
