@@ -152,6 +152,38 @@ export interface DevopsPlaybook {
   domainSpecialRule: string;
 }
 
+export type ArchitectureStyleId = 'layered' | 'modular-monolith' | 'hexagonal' | 'event-msa';
+
+export interface ArchitectureStyleComparison {
+  id: ArchitectureStyleId;
+  name: string;
+  metaphor: string;
+  teamAndScale: string;
+  bestWhen: string;
+  avoidWhen: string;
+  pros: string;
+  cons: string;
+}
+
+export interface DesignPatternCriteria {
+  id: string;
+  name: string;
+  category: '객체/코드 패턴' | '데이터/동시성 패턴' | '분산/복원력 패턴';
+  metaphor: string;
+  whenToUse: string;
+  beforeAfter: string;
+  avoidWhen: string;
+  relatedStageId?: number;
+}
+
+export interface ArchitectureAndPatternsPack {
+  recommendedStyleId: ArchitectureStyleId;
+  recommendedReason: string;
+  nextMigrationTrigger: string;
+  styleComparisons: ArchitectureStyleComparison[];
+  designPatterns: DesignPatternCriteria[];
+}
+
 export interface DomainEngineeringPack {
   erdTables: ErdTableBox[];
   erdRelations: ErdRelation[];
@@ -159,6 +191,7 @@ export interface DomainEngineeringPack {
   techStack: TechStackChoice[];
   scalingPlaybook: ScalingPlaybook;
   devopsPlaybook: DevopsPlaybook;
+  architectureAndPatterns: ArchitectureAndPatternsPack;
 }
 
 export interface DomainBlueprintDefinition {

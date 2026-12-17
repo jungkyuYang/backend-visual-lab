@@ -100,6 +100,11 @@ describe('Real-World System Design Blueprints API', () => {
             techStack: unknown[];
             scalingPlaybook: { dbScalingOrder: unknown[]; bottleneckRecipes: unknown[] };
             devopsPlaybook: { zeroInfraSteps: unknown[]; cicdPipeline: unknown[]; monitoringMetrics: unknown[] };
+            architectureAndPatterns: {
+              recommendedStyleId: string;
+              styleComparisons: unknown[];
+              designPatterns: unknown[];
+            };
           };
         };
       };
@@ -117,6 +122,8 @@ describe('Real-World System Design Blueprints API', () => {
       expect(data.evaluation.engineering.devopsPlaybook.zeroInfraSteps.length).toBe(3);
       expect(data.evaluation.engineering.devopsPlaybook.cicdPipeline.length).toBeGreaterThanOrEqual(4);
       expect(data.evaluation.engineering.devopsPlaybook.monitoringMetrics.length).toBe(3);
+      expect(data.evaluation.engineering.architectureAndPatterns.styleComparisons.length).toBe(4);
+      expect(data.evaluation.engineering.architectureAndPatterns.designPatterns.length).toBe(4);
     }
 
     const badRes = await app.request('/api/blueprints/evaluate', {

@@ -1,5 +1,6 @@
 import { BLUEPRINT_CATALOG, BLUEPRINT_ORDER } from './catalog.js';
 import { ENGINEERING_PACKS } from './engineering-packs.js';
+import { ARCHITECTURE_AND_PATTERNS_PACKS } from './patterns-packs.js';
 import type {
   ArchitectureDecisionDelta,
   BlueprintEvaluation,
@@ -140,6 +141,9 @@ export function evaluateBlueprint(
     edges,
     decisions,
     risks,
-    engineering: ENGINEERING_PACKS[domainId],
+    engineering: {
+      ...ENGINEERING_PACKS[domainId],
+      architectureAndPatterns: ARCHITECTURE_AND_PATTERNS_PACKS[domainId],
+    },
   };
 }

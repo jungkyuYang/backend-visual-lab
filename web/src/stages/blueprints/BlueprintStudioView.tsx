@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  Blocks,
   Building2,
   Check,
   CheckCircle2,
@@ -22,6 +23,11 @@ import {
 } from 'lucide-react';
 
 import {
+  ArchitectureDecisionSvg,
+  type ArchitectureStyleId,
+  type ArchitectureStyleItem,
+} from '../../components/visuals/ArchitectureDecisionSvg';
+import {
   BlueprintTopologySvg,
   type BlueprintEdgeItem,
   type BlueprintNodeItem,
@@ -35,7 +41,7 @@ import {
 import { ScaleUpOutModelSvg } from '../../components/visuals/ScaleUpOutModelSvg';
 
 type DomainId = 'ecommerce' | 'payment' | 'minigame' | 'toss-scale';
-type WorkbenchTab = 'risks' | 'db-sql' | 'stack-scale' | 'devops';
+type WorkbenchTab = 'risks' | 'patterns' | 'db-sql' | 'stack-scale' | 'devops';
 
 interface RequirementOption {
   id: string;
@@ -122,6 +128,17 @@ interface BottleneckRecipe {
   strategy: 'Scale-Up' | 'Scale-Out' | 'DB/Cache' | 'Async/Isolate';
 }
 
+interface DesignPatternItem {
+  id: string;
+  name: string;
+  category: '객체/코드 패턴' | '데이터/동시성 패턴' | '분산/복원력 패턴';
+  metaphor: string;
+  whenToUse: string;
+  beforeAfter: string;
+  avoidWhen: string;
+  relatedStageId?: number;
+}
+
 interface DomainEngineeringPack {
   erdTables: ErdTableItem[];
   erdRelations: ErdRelationItem[];
@@ -152,6 +169,13 @@ interface DomainEngineeringPack {
     }>;
     backupAndRollback: string;
     domainSpecialRule: string;
+  };
+  architectureAndPatterns: {
+    recommendedStyleId: ArchitectureStyleId;
+    recommendedReason: string;
+    nextMigrationTrigger: string;
+    styleComparisons: ArchitectureStyleItem[];
+    designPatterns: DesignPatternItem[];
   };
 }
 
@@ -205,7 +229,8 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
   const [enabledReqs, setEnabledReqs] = useState<string[]>(['pg_payment']);
   const [evaluation, setEvaluation] = useState<BlueprintEvaluation | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [activeWorkbench, setActiveWorkbench] = useState<WorkbenchTab>('risks');
+  const [selectedStyleId, setSelectedStyleId] = useState<ArchitectureStyleId | null>(null);
+  const [activeWorkbench, setActiveWorkbench] = useState<WorkbenchTab>('patterns');
   const [copiedSqlId, setCopiedSqlId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -262,6 +287,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
   const handleSelectDomain = (domain: DomainSummary) => {
     setSelectedDomainId(domain.id);
     setSelectedNodeId(null);
+    setSelectedStyleId(null);
     void runEvaluate(domain.id, domain.defaultRequirements);
   };
 
@@ -305,12 +331,12 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
       {/* Hero */}
       <header className="stage-hero">
         <span className="stage-eyebrow">
-          <Sparkles size={13} /> REAL-WORLD SYSTEM DESIGN · 요구사항 → 아키텍처 → DB/SQL → 스택·확장 → DevOps
+          <Sparkles size={13} /> REAL-WORLD SYSTEM DESIGN · 요구사항 → 아키텍처·패턴 → DB/SQL → 스택·확장 → DevOps
         </span>
         <h2>&ldquo;나 쇼핑몰 / 결제 / 게임 / 토스급 서비스 만들고 싶어!&rdquo;</h2>
         <p>
-          실무 백엔드 설계는 코드보다 <strong>요구사항 정의 → 아키텍처 → DB/SQL → 스택·Scale-Up/Out → 맨땅 DevOps 운영 구축</strong>까지
-          하나의 흐름으로 이어집니다. 아래 4가지 실전 사례에서 요구사항을 켜고 끄며 설계 전체를 직접 탐험해보세요.
+          실무 백엔드 설계는 코드보다 <strong>요구사항 정의 → 아키텍처·디자인 패턴 선정 → DB/SQL → 스택·Scale-Up/Out → 맨땅 DevOps 운영 구축</strong>까지
+          명확한 기준으로 이어집니다. 아래 4가지 실전 사례에서 요구사항을 켜고 끄며 설계 전체를 직접 탐험해보세요.
         </p>
       </header>
 
@@ -553,21 +579,32 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             <div className="section-head">
               <div>
                 <div className="section-step">
-                  STEP 3 · 실전 풀스펙 설계 워크벤치 (함정·DB/SQL·스택/확장·DevOps)
+                  STEP 3 · 실전 풀스펙 설계 워크벤치 (아키텍처·패턴 · 함정 · DB/SQL · 스택/확장 · DevOps)
                 </div>
                 <h3 className="section-title">
-                  {evaluation.domain.title} — 실제 개발부터 맨땅 배포까지 필요한 모든 설계서
+                  {evaluation.domain.title} — 실제 설계·패턴 선정부터 맨땅 배포까지 필요한 모든 기준서
                 </h3>
                 <p className="section-desc">
-                  아래 4개 탭을 눌러 <strong>치명적 함정 방어</strong>,{' '}
-                  <strong>ERD 모델링 &amp; 실전 SQL</strong>,{' '}
-                  <strong>스택 선정 &amp; Scale-Up/Out</strong>,{' '}
-                  <strong>운영 환경 제로(0)부터 DevOps 구축</strong>까지 한 번에 확인하세요.
+                  아래 5개 탭을 눌러 <strong>아키텍처·디자인 패턴 선정 기준</strong>,{' '}
+                  <strong>치명적 함정 방어</strong>, <strong>ERD &amp; 실전 SQL</strong>,{' '}
+                  <strong>스택·Scale-Up/Out</strong>, <strong>맨땅 DevOps 구축</strong>까지 한 번에 확인하세요.
                 </p>
               </div>
             </div>
 
             <div className="bp-workbench-tabs" role="tablist" aria-label="실전 설계 워크벤치 탭">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeWorkbench === 'patterns'}
+                className={`bp-wb-tab ${activeWorkbench === 'patterns' ? 'active' : ''}`}
+                onClick={() => setActiveWorkbench('patterns')}
+              >
+                <Blocks size={15} />
+                <span>아키텍처 · 패턴 기준</span>
+                <span className="bp-wb-pill">4+4</span>
+              </button>
+
               <button
                 type="button"
                 role="tab"
@@ -588,8 +625,8 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                 onClick={() => setActiveWorkbench('db-sql')}
               >
                 <Database size={15} />
-                <span>DB 설계(ERD) &amp; 실전 SQL</span>
-                <span className="bp-wb-pill">ERD + {evaluation.engineering.sqlExamples.length} SQL</span>
+                <span>DB 설계(ERD) &amp; SQL</span>
+                <span className="bp-wb-pill">{evaluation.engineering.sqlExamples.length} SQL</span>
               </button>
 
               <button
@@ -600,8 +637,8 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                 onClick={() => setActiveWorkbench('stack-scale')}
               >
                 <Cpu size={15} />
-                <span>스택 선정 &amp; Scale-Up/Out</span>
-                <span className="bp-wb-pill">Stack · Scale</span>
+                <span>스택 &amp; Scale-Up/Out</span>
+                <span className="bp-wb-pill">Scale</span>
               </button>
 
               <button
@@ -612,10 +649,118 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
                 onClick={() => setActiveWorkbench('devops')}
               >
                 <Rocket size={15} />
-                <span>DevOps &amp; 맨땅 운영 구축</span>
-                <span className="bp-wb-pill">Zero → Prod</span>
+                <span>DevOps &amp; 맨땅 운영</span>
+                <span className="bp-wb-pill">Ops</span>
               </button>
             </div>
+
+            {/* TAB 0: Architecture Style & Design Pattern Selection Criteria */}
+            {activeWorkbench === 'patterns' && (() => {
+              const ap = evaluation.engineering.architectureAndPatterns;
+              const inspectedId = selectedStyleId ?? ap.recommendedStyleId;
+              const inspectedStyle =
+                ap.styleComparisons.find((s) => s.id === inspectedId) ?? ap.styleComparisons[0];
+
+              return (
+                <div className="bp-wb-panel">
+                  <ArchitectureDecisionSvg
+                    domainTitle={evaluation.domain.title}
+                    recommendedStyleId={ap.recommendedStyleId}
+                    styles={ap.styleComparisons}
+                    selectedStyleId={inspectedId}
+                    onSelectStyle={(id) => setSelectedStyleId(id)}
+                  />
+
+                  <div className="bp-metaphor-box" style={{ marginTop: '14px' }}>
+                    <p className="bp-metaphor-quote">
+                      ⭐ 왜 {evaluation.domain.title}에는 이 아키텍처를 고를까?
+                    </p>
+                    <p className="bp-metaphor-text">{ap.recommendedReason}</p>
+                    <div className="bp-essence-row">
+                      <span>
+                        <strong>🔄 다음 아키텍처로 전환하는 시점(Migration Trigger):</strong>{' '}
+                        {ap.nextMigrationTrigger}
+                      </span>
+                    </div>
+                  </div>
+
+                  {inspectedStyle && (
+                    <div className="bp-style-inspector">
+                      <div className="bp-style-inspector-head">
+                        <div>
+                          <span className="bp-added-chip" style={{ marginRight: '8px' }}>
+                            {inspectedStyle.id === ap.recommendedStyleId ? '⭐ 현재 도메인 추천' : '비교 중인 스타일'}
+                          </span>
+                          <strong>{inspectedStyle.name}</strong>
+                          <span className="bp-node-sub"> · {inspectedStyle.teamAndScale}</span>
+                        </div>
+                        <span className="bp-req-tag">비유: {inspectedStyle.metaphor}</span>
+                      </div>
+
+                      <div className="bp-sql-notes" style={{ marginTop: '10px' }}>
+                        <div className="bp-sql-note ok">
+                          <strong>✅ 언제 고르는 게 정답인가?</strong>
+                          <p style={{ margin: '4px 0 0' }}>{inspectedStyle.bestWhen}</p>
+                          <p style={{ margin: '6px 0 0' }}>
+                            <strong>장점:</strong> {inspectedStyle.pros}
+                          </p>
+                        </div>
+                        <div className="bp-sql-note warn">
+                          <strong>🚫 언제 쓰면 독이 되는가?</strong>
+                          <p style={{ margin: '4px 0 0' }}>{inspectedStyle.avoidWhen}</p>
+                          <p style={{ margin: '6px 0 0' }}>
+                            <strong>단점/비용:</strong> {inspectedStyle.cons}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
+                    <Blocks size={15} /> {evaluation.domain.title} 핵심 디자인 패턴 선정 기준 (&ldquo;언제 쓰고, 언제 참아야 할까?&rdquo;)
+                  </h4>
+
+                  <div className="bp-pattern-grid">
+                    {ap.designPatterns.map((pat) => (
+                      <div key={pat.id} className="bp-pattern-card">
+                        <div className="bp-decision-head">
+                          <div>
+                            <span className="bp-pattern-cat">{pat.category}</span>
+                            <div className="bp-pattern-title">{pat.name}</div>
+                          </div>
+                          {pat.relatedStageId !== undefined && (
+                            <button
+                              type="button"
+                              className="btn sm"
+                              onClick={() => onSelectStage(pat.relatedStageId!)}
+                            >
+                              Stage {pat.relatedStageId} 실습 <ArrowRight size={12} />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="bp-pattern-metaphor">🧒 비유: {pat.metaphor}</div>
+
+                        <div className="bp-pattern-block ok">
+                          <strong>✅ 정확한 도입 기준 (When to Use)</strong>
+                          <p>{pat.whenToUse}</p>
+                        </div>
+
+                        <div className="bp-pattern-block blue">
+                          <strong>⚡ 왜 일반 코드보다 좋은가? (Before → After)</strong>
+                          <p>{pat.beforeAfter}</p>
+                        </div>
+
+                        <div className="bp-pattern-block warn">
+                          <strong>🚫 쓰면 안 되는 과설계 경고 (Avoid When)</strong>
+                          <p>{pat.avoidWhen}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* TAB 1: Traps & Defenses */}
             {activeWorkbench === 'risks' && (

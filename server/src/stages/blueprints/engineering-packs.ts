@@ -1,6 +1,9 @@
 import type { DomainEngineeringPack, DomainId } from './types.js';
 
-export const ENGINEERING_PACKS: Record<DomainId, DomainEngineeringPack> = {
+export const ENGINEERING_PACKS: Record<
+  DomainId,
+  Omit<DomainEngineeringPack, 'architectureAndPatterns'>
+> = {
   ecommerce: {
     erdTables: [
       {
