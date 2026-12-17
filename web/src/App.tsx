@@ -1,19 +1,54 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Compass, Layers, Map, RotateCcw } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  Compass,
+  Layers,
+  Map,
+  RotateCcw,
+} from 'lucide-react';
 
 import { BlueprintStudioView } from './stages/blueprints/BlueprintStudioView';
-import { ArchitectureMapView } from './stages/overview/ArchitectureMapView';
 import { STAGE_ROADMAP } from './stages/stage0/stage0-content';
-import { Stage0View } from './stages/stage0/Stage0View';
-import { Stage1View } from './stages/stage1/Stage1View';
-import { Stage2View } from './stages/stage2/Stage2View';
-import { Stage3View } from './stages/stage3/Stage3View';
-import { Stage4View } from './stages/stage4/Stage4View';
-import { Stage5View } from './stages/stage5/Stage5View';
-import { Stage6View } from './stages/stage6/Stage6View';
-import { Stage7View } from './stages/stage7/Stage7View';
 
-type ActiveTab = 'overview' | 'blueprints' | number;
+const BackendFieldGuideView = lazy(() =>
+  import('./stages/field-guide/BackendFieldGuideView').then((m) => ({
+    default: m.BackendFieldGuideView,
+  })),
+);
+const ArchitectureMapView = lazy(() =>
+  import('./stages/overview/ArchitectureMapView').then((m) => ({
+    default: m.ArchitectureMapView,
+  })),
+);
+const Stage0View = lazy(() =>
+  import('./stages/stage0/Stage0View').then((m) => ({ default: m.Stage0View })),
+);
+const Stage1View = lazy(() =>
+  import('./stages/stage1/Stage1View').then((m) => ({ default: m.Stage1View })),
+);
+const Stage2View = lazy(() =>
+  import('./stages/stage2/Stage2View').then((m) => ({ default: m.Stage2View })),
+);
+const Stage3View = lazy(() =>
+  import('./stages/stage3/Stage3View').then((m) => ({ default: m.Stage3View })),
+);
+const Stage4View = lazy(() =>
+  import('./stages/stage4/Stage4View').then((m) => ({ default: m.Stage4View })),
+);
+const Stage5View = lazy(() =>
+  import('./stages/stage5/Stage5View').then((m) => ({ default: m.Stage5View })),
+);
+const Stage6View = lazy(() =>
+  import('./stages/stage6/Stage6View').then((m) => ({ default: m.Stage6View })),
+);
+const Stage7View = lazy(() =>
+  import('./stages/stage7/Stage7View').then((m) => ({ default: m.Stage7View })),
+);
+
+type ActiveTab = 'overview' | 'blueprints' | 'field-guide' | number;
 
 const PROGRESS_STORAGE_KEY = 'backend-visual-lab:visited-tabs:v1';
 
@@ -59,7 +94,7 @@ export function App() {
   };
 
   const isVisited = (tab: ActiveTab) => visitedKeys.includes(tabKey(tab));
-  const totalViews = 10;
+  const totalViews = 11;
   const completedCount = Math.min(totalViews, visitedKeys.length);
   const progressPct = Math.round((completedCount / totalViews) * 100);
 
@@ -69,6 +104,9 @@ export function App() {
     }
     if (activeTab === 'blueprints') {
       return <BlueprintStudioView onSelectStage={(id) => selectTab(id)} />;
+    }
+    if (activeTab === 'field-guide') {
+      return <BackendFieldGuideView onSelectStage={(id) => selectTab(id)} />;
     }
     switch (activeTab) {
       case 0:
@@ -104,7 +142,7 @@ export function App() {
       <aside className="sidebar">
         <div className="brand-box">
           <span className="brand-badge">
-            <Layers size={12} /> Zero to Senior · 10 Views Live
+            <Layers size={12} /> Zero to Senior · 11 Views Live
           </span>
           <h1 className="brand-title">Backend Visual Lab</h1>
           <p className="brand-desc">
@@ -166,6 +204,24 @@ export function App() {
             </div>
             <span className="stage-btn-title">요청 1건의 10단계 여정</span>
             <span className="stage-btn-sub">버튼 클릭 → DB 저장까지 흐름</span>
+          </button>
+
+          <button
+            type="button"
+            className={`stage-btn ${activeTab === 'field-guide' ? 'active' : ''}`}
+            aria-current={activeTab === 'field-guide' ? 'page' : undefined}
+            onClick={() => selectTab('field-guide')}
+          >
+            <div className="stage-btn-top">
+              <span className="stage-num" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <BookOpen size={12} /> 3. 필수 개념·패턴 도감
+              </span>
+              <span className={`pill ${isVisited('field-guide') ? 'done' : 'live'}`}>
+                {isVisited('field-guide') ? 'DONE' : 'GUIDE'}
+              </span>
+            </div>
+            <span className="stage-btn-title">MVC · GoF · N+1 · gRPC · OAuth</span>
+            <span className="stage-btn-sub">모르면 헷갈리는 핵심 개념 총정리</span>
           </button>
 
           <div className="nav-group-label">STEP B · 기초 원리 실습 (Stage 0~2)</div>
@@ -249,7 +305,15 @@ export function App() {
       </aside>
 
       <main className="main">
-        {renderContent()}
+        <Suspense
+          fallback={
+            <section className="section-card">
+              <p className="section-desc">실습 화면을 불러오는 중입니다...</p>
+            </section>
+          }
+        >
+          {renderContent()}
+        </Suspense>
 
         <footer
           style={{
@@ -268,6 +332,10 @@ export function App() {
               <ArrowLeft size={14} /> Stage {prevStage.id}: {prevStage.title}
             </button>
           ) : typeof activeTab === 'number' && activeTab === 0 ? (
+            <button type="button" className="btn" onClick={() => selectTab('field-guide')}>
+              <ArrowLeft size={14} /> 3. 필수 개념·패턴 도감
+            </button>
+          ) : activeTab === 'field-guide' ? (
             <button type="button" className="btn" onClick={() => selectTab('overview')}>
               <ArrowLeft size={14} /> 2. 전체 흐름 지도
             </button>
@@ -287,7 +355,15 @@ export function App() {
             >
               다음 파트 — 2. 전체 흐름 지도(요청 1건의 10단계 여정) <ArrowRight size={14} />
             </button>
-          ) : activeTab === 'overview' && nextStage ? (
+          ) : activeTab === 'overview' ? (
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => selectTab('field-guide')}
+            >
+              다음 파트 — 3. 필수 개념·패턴 도감(MVC·N+1·gRPC·OAuth) <ArrowRight size={14} />
+            </button>
+          ) : activeTab === 'field-guide' && nextStage ? (
             <button
               type="button"
               className="btn primary"

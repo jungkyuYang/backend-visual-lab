@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Strict ESLint code quality check (0 warnings)
+        run: npm run lint
+
       - name: Strict TypeScript typecheck (server & web)
         run: npm run typecheck
 

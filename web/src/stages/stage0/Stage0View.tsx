@@ -52,8 +52,27 @@ export function Stage0View() {
   }, []);
 
   useEffect(() => {
-    void sendRequest('/api/stage0/orders');
-  }, [sendRequest]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/stage0/orders');
+        const json = (await res.json()) as Stage0ApiResponse;
+        if (cancelled) return;
+        if (json.trace) {
+          setTrace(json.trace);
+          setOrders(json.trace.tableSnapshot);
+        }
+      } catch {
+        if (cancelled) return;
+        setServerError(
+          '백엔드 서버(http://localhost:4000)에 연결할 수 없습니다. 루트에서 npm run dev 로 서버와 웹을 함께 실행해주세요.',
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmitOrder = (e: FormEvent) => {
     e.preventDefault();

@@ -9,7 +9,7 @@
 
 백엔드 지식 0에서 시작해 **① 실전 서비스 6종(쇼핑몰·결제·게임·토스급·채팅/SNS·티켓팅)을 6단계 순서대로 직접 설계**하고, **② 실제 Node.js + Hono + SQLite 서버에서 장애를 직접 터뜨리고 고치며 시니어 수준의 백엔드 아키텍처까지 체화**하기 위해 만든 인터랙티브 시각화 플랫폼입니다.
 
-가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **실제 서버 + 실제 DB + 13종 데이터 연동 SVG 시각화 모델 + 29개 통합 테스트**로 동작합니다.
+가짜 `setTimeout` 프론트엔드 시뮬레이션을 쓰지 않고, 모든 단계가 **실제 서버 + 실제 DB + 15종 데이터 연동 SVG 시각화 모델 + 엄격 ESLint/TypeScript + 29개 통합 테스트**로 동작합니다.
 
 ---
 
@@ -35,7 +35,7 @@ npm run dev
 - **시각화 웹 UI**: `http://localhost:5173`
 - **실제 백엔드 API 서버**: `http://localhost:4000` (`/api/health`)
 - **전체 통합 테스트 (29 tests)**: `npm test`
-- **엄격 타입체크 & 프로덕션 빌드**: `npm run typecheck && npm run build`
+- **전체 코드 품질·타입·빌드·테스트**: `npm run lint && npm run typecheck && npm run build && npm test`
 
 ---
 
@@ -49,6 +49,7 @@ npm run dev
 | :--- | :--- | :--- |
 | **1. 실전 설계 가이드 (6단계 따라하기)** | **쇼핑몰 · 결제/송금 · 웹 게임 · 토스급 핀테크 · 실시간 채팅/SNS · 콘서트 티켓팅/예약** 6대 사례를 `1. 서비스·비유 → 2. 요구사항·흐름도 → 3. 아키텍처·패턴 기준 → 4. DB(ERD)·실전 SQL → 5. 치명적 함정·방어책 → 6. 스택·Scale-Up/Out·맨땅 DevOps·30초 퀴즈(18문항)` 순서대로 학습 (`1단계씩 따라가기` / `6단계 전체 보기` 지원 + 사이드바 학습 진도 트래커) | 요구사항 연동 변형 SVG · 아키텍처 스펙트럼 SVG · ERD 관계도 SVG · Scale-Up/Out SVG · CI/CD 롤백 파이프라인 SVG |
 | **2. 전체 흐름 지도 (Overview)** | 사용자가 버튼 1번을 누를 때 `429 Rate Limit → CORS/Loop → 401 JWT → 4-Layer DI → 멱등성 → 캐시 → 트랜잭션 락 → B-Tree DB → Pub/Sub`까지 흐르는 10단계 패킷 여정 | 실시간 패킷 이동 토폴로지 SVG |
+| **3. 필수 개념·패턴 도감 (Field Guide)** | **MVC → 3-Layer → Hexagonal 진화**, **GoF 백엔드 핵심 6패턴**, **ORM vs Raw SQL & N+1 쿼리 폭탄**, **REST · GraphQL · gRPC · SSE · WebSocket**, **Session · JWT · OAuth 2.0**, **DDD(Entity/VO/Aggregate) & DTO 분리** | MVC→Hexagonal 진화 SVG · 5대 통신 프로토콜 비교 SVG |
 
 ### STEP B~D · 실제 서버·DB 장애 재현 & 해결 실습 (Stage 0 → Stage 7 — Bottom-Up)
 

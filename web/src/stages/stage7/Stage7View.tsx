@@ -146,8 +146,28 @@ export function Stage7View() {
   }, []);
 
   useEffect(() => {
-    void fetchCoupons(storage);
-  }, [storage, fetchCoupons]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/stage7/coupons?storage=${storage}`);
+        const json = (await res.json()) as Stage7ApiResponse;
+        if (cancelled) return;
+        if (json.coupons) setCoupons(json.coupons);
+        if (json.layerTrace) setLayerTrace(json.layerTrace);
+        setBanner({
+          ok: json.ok,
+          text: `${json.storageLabel ?? storage} 에서 쿠폰 목록 ${(json.coupons ?? []).length}건을 조회했습니다.`,
+          meta: `GET /api/stage7/coupons?storage=${storage} · ${json.totalMs ?? 0}ms`,
+        });
+      } catch {
+        if (cancelled) return;
+        setServerError('백엔드 서버(http://localhost:4000)에 연결할 수 없습니다.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [storage]);
 
   const issueCoupon = async (payload: {
     code: string;

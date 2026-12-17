@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -109,23 +109,27 @@ export function Stage3View() {
   const [noIdxResult, setNoIdxResult] = useState<SearchResult | null>(null);
   const [withIdxResult, setWithIdxResult] = useState<SearchResult | null>(null);
 
-  const fetchStatus = useCallback(async () => {
-    try {
-      const res = await fetch('/api/stage3/status');
-      const obj = asRecord(await res.json());
-      setRowCount(typeof obj.rowCount === 'number' ? obj.rowCount : 0);
-      setSeeded(Boolean(obj.seeded));
-      setServerError(null);
-    } catch {
-      setServerError(
-        '백엔드 서버(http://localhost:4000)에 연결할 수 없습니다. npm run dev 실행 상태를 확인해주세요.',
-      );
-    }
-  }, []);
-
   useEffect(() => {
-    void fetchStatus();
-  }, [fetchStatus]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/stage3/status');
+        const obj = asRecord(await res.json());
+        if (cancelled) return;
+        setRowCount(typeof obj.rowCount === 'number' ? obj.rowCount : 0);
+        setSeeded(Boolean(obj.seeded));
+        setServerError(null);
+      } catch {
+        if (cancelled) return;
+        setServerError(
+          '백엔드 서버(http://localhost:4000)에 연결할 수 없습니다. npm run dev 실행 상태를 확인해주세요.',
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSeed = async () => {
     setBusySeed(true);

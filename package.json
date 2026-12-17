@@ -12,11 +12,17 @@
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
     "test": "npm run test -w server",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
     "build": "npm run build -w server && npm run build -w web"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^9.1.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.76.0"
   },
   "engines": {
     "node": ">=22.5.0"

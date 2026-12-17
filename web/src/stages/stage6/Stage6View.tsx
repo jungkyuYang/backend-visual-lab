@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BookOpen,
   Flame,
@@ -150,22 +150,26 @@ export function Stage6View() {
   const [nodeB, setNodeB] = useState<PubSubEntry[]>([]);
   const [lastPubSubMode, setLastPubSubMode] = useState<'local' | 'pubsub' | null>(null);
 
-  const loadPubSubState = useCallback(async () => {
-    try {
-      const res = await fetch('/api/stage6/pubsub/state');
-      const obj = asRecord(await res.json());
-      setNodeA(parsePubSubList(obj.nodeA));
-      setNodeB(parsePubSubList(obj.nodeB));
-    } catch {
-      setServerError(
-        '백엔드 서버(http://localhost:4000)에 연결할 수 없습니다. npm run dev 실행 상태를 확인해주세요.',
-      );
-    }
-  }, []);
-
   useEffect(() => {
-    void loadPubSubState();
-  }, [loadPubSubState]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/stage6/pubsub/state');
+        const obj = asRecord(await res.json());
+        if (cancelled) return;
+        setNodeA(parsePubSubList(obj.nodeA));
+        setNodeB(parsePubSubList(obj.nodeB));
+      } catch {
+        if (cancelled) return;
+        setServerError(
+          '백엔드 서버(http://localhost:4000)에 연결할 수 없습니다. npm run dev 실행 상태를 확인해주세요.',
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // --- Lab 1 Handler ---
   const runCacheStorm = async (mode: 'naive' | 'singleflight') => {

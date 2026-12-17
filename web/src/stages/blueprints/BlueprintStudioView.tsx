@@ -1,274 +1,46 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Blocks,
-  Brain,
   Building2,
   Check,
   CheckCircle2,
   Compass,
   Copy,
-  Cpu,
   CreditCard,
   Database,
   Gamepad2,
-  Layers,
   LayoutList,
   MessageSquare,
-  Rocket,
-  Server,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Terminal,
   Ticket,
-  TrendingUp,
 } from 'lucide-react';
 
 import {
   ArchitectureDecisionSvg,
   type ArchitectureStyleId,
-  type ArchitectureStyleItem,
 } from '../../components/visuals/ArchitectureDecisionSvg';
+import { BlueprintTopologySvg } from '../../components/visuals/BlueprintTopologySvg';
+import { ErdModelSvg } from '../../components/visuals/ErdModelSvg';
+import { BlueprintStep6Panel } from './BlueprintStep6Panel';
 import {
-  BlueprintTopologySvg,
-  type BlueprintEdgeItem,
-  type BlueprintNodeItem,
-} from '../../components/visuals/BlueprintTopologySvg';
-import { DevopsPipelineSvg, type DevopsStageItem } from '../../components/visuals/DevopsPipelineSvg';
-import {
-  ErdModelSvg,
-  type ErdRelationItem,
-  type ErdTableItem,
-} from '../../components/visuals/ErdModelSvg';
-import { ScaleUpOutModelSvg } from '../../components/visuals/ScaleUpOutModelSvg';
-
-type DomainId = 'ecommerce' | 'payment' | 'minigame' | 'toss-scale' | 'chat-sns' | 'booking';
-type GuideStep = 1 | 2 | 3 | 4 | 5 | 6;
-type ViewMode = 'guided' | 'all';
-
-interface RequirementOption {
-  id: string;
-  label: string;
-  shortTag: string;
-  userPromptQuote: string;
-  whyItChangesDesign: string;
-  addedComponents: string[];
-  tradeOff: string;
-  relatedStageId: number;
-}
-
-interface DomainSummary {
-  id: DomainId;
-  badge: string;
-  title: string;
-  userRequestQuote: string;
-  oneLineEssence: string;
-  readWriteRatio: string;
-  topPriority: string;
-  defaultRequirements: string[];
-  requirements: RequirementOption[];
-}
-
-interface TableSchemaSpec {
-  tableName: string;
-  purpose: string;
-  columns: string[];
-  keyDesignNote: string;
-}
-
-interface ScalePhaseSpec {
-  phase: string;
-  trafficLabel: string;
-  architectureSummary: string;
-  doNow: string;
-  doNotOverEngineer: string;
-}
-
-interface EvaluatedRisk {
-  id: string;
-  severity: 'critical' | 'high';
-  trapTitle: string;
-  whatGoesWrong: string;
-  mustHandleTitle: string;
-  mustHandleDetail: string;
-  triggeredBy: string[];
-  relatedStageId: number;
-  relatedStageLabel: string;
-  amplified: boolean;
-}
-
-interface ArchitectureDecisionDelta {
-  requirementId: string;
-  requirementLabel: string;
-  whyItChangesDesign: string;
-  addedComponents: string[];
-  tradeOff: string;
-  relatedStageId: number;
-}
-
-interface SqlQueryExample {
-  id: string;
-  kind: 'DDL' | 'TX' | 'QUERY' | 'OPS';
-  title: string;
-  purpose: string;
-  sql: string;
-  kidExplanation: string;
-  antiPatternWarning: string;
-}
-
-interface TechStackChoice {
-  category: string;
-  recommended: string;
-  alternatives: string;
-  selectionCriteria: string;
-  avoidMistake: string;
-}
-
-interface BottleneckRecipe {
-  symptom: string;
-  wrongReaction: string;
-  rightPrescription: string;
-  strategy: 'Scale-Up' | 'Scale-Out' | 'DB/Cache' | 'Async/Isolate';
-}
-
-interface DesignPatternItem {
-  id: string;
-  name: string;
-  category: '객체/코드 패턴' | '데이터/동시성 패턴' | '분산/복원력 패턴';
-  metaphor: string;
-  whenToUse: string;
-  beforeAfter: string;
-  avoidWhen: string;
-  relatedStageId?: number;
-}
-
-interface ArchitectQuizItem {
-  id: string;
-  scenario: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-interface DomainEngineeringPack {
-  erdTables: ErdTableItem[];
-  erdRelations: ErdRelationItem[];
-  sqlExamples: SqlQueryExample[];
-  techStack: TechStackChoice[];
-  scalingPlaybook: {
-    scaleUpSummary: string;
-    scaleOutSummary: string;
-    domainScaleStrategy: string;
-    dbScalingOrder: string[];
-    bottleneckRecipes: BottleneckRecipe[];
-  };
-  devopsPlaybook: {
-    zeroInfraHeadline: string;
-    zeroInfraSteps: Array<{
-      level: string;
-      title: string;
-      stack: string;
-      why: string;
-    }>;
-    cicdPipeline: DevopsStageItem[];
-    environmentStrategy: string;
-    zeroDowntimeDbRule: string;
-    monitoringMetrics: Array<{
-      metric: string;
-      threshold: string;
-      whyItMatters: string;
-    }>;
-    backupAndRollback: string;
-    domainSpecialRule: string;
-  };
-  architectureAndPatterns: {
-    recommendedStyleId: ArchitectureStyleId;
-    recommendedReason: string;
-    nextMigrationTrigger: string;
-    styleComparisons: ArchitectureStyleItem[];
-    designPatterns: DesignPatternItem[];
-  };
-  quiz: ArchitectQuizItem[];
-}
-
-interface BlueprintEvaluation {
-  domain: {
-    id: DomainId;
-    badge: string;
-    title: string;
-    userRequestQuote: string;
-    oneLineEssence: string;
-    kidMetaphorTitle: string;
-    kidMetaphorDetail: string;
-    readWriteRatio: string;
-    topPriority: string;
-    schemas: TableSchemaSpec[];
-    scalePhases: ScalePhaseSpec[];
-  };
-  enabledRequirements: string[];
-  complexityTier: 'mvp-single' | 'growth-hardened' | 'distributed-scale';
-  complexityLabel: string;
-  complexitySummary: string;
-  activeNodeCount: number;
-  totalNodeCount: number;
-  nodes: BlueprintNodeItem[];
-  edges: BlueprintEdgeItem[];
-  decisions: ArchitectureDecisionDelta[];
-  risks: EvaluatedRisk[];
-  engineering: DomainEngineeringPack;
-}
+  GUIDE_STEPS,
+  shortDomainName,
+  type BlueprintEvaluation,
+  type DomainId,
+  type DomainSummary,
+  type GuideStep,
+  type ViewMode,
+} from './blueprint-types';
 
 interface BlueprintStudioViewProps {
   onSelectStage: (stageId: number) => void;
 }
-
-const GUIDE_STEPS: Array<{
-  step: GuideStep;
-  shortTitle: string;
-  question: string;
-  actionHint: string;
-}> = [
-  {
-    step: 1,
-    shortTitle: '서비스·비유',
-    question: '어떤 서비스를 만드나요?',
-    actionHint: '6개 실전 사례 중 하나를 고르고 1분 비유로 핵심 성격을 잡으세요.',
-  },
-  {
-    step: 2,
-    shortTitle: '요구사항·흐름도',
-    question: '요구사항이 붙으면 구조가 어떻게 바뀌나요?',
-    actionHint: '요구사항을 켜고 끄며 아키텍처 SVG가 실시간으로 진화하는 모습을 확인하세요.',
-  },
-  {
-    step: 3,
-    shortTitle: '아키텍처·패턴',
-    question: '어떤 틀과 디자인 패턴을 골라야 할까요?',
-    actionHint: '이 서비스에 맞는 아키텍처 스타일과 꼭 쓸 패턴 vs 과설계 기준을 확인하세요.',
-  },
-  {
-    step: 4,
-    shortTitle: 'DB 설계·SQL',
-    question: '테이블(ERD)과 SQL은 어떻게 짜나요?',
-    actionHint: '테이블 관계도와 실무에서 바로 쓰는 핵심 SQL 쿼리를 확인하세요.',
-  },
-  {
-    step: 5,
-    shortTitle: '함정·방어책',
-    question: '초보자가 제일 많이 터뜨리는 사고는?',
-    actionHint: '치명적 함정 4가지와 해결법을 보고, 버튼으로 실제 장애 실습에 들어가보세요.',
-  },
-  {
-    step: 6,
-    shortTitle: '스택·확장·DevOps',
-    question: '무슨 스택으로 키우고, 맨땅에서 어떻게 배포하나요?',
-    actionHint: '스택 선정, Scale-Up/Out, 그리고 운영환경 0에서 시작하는 DevOps를 마무리하세요.',
-  },
-];
 
 function DomainIcon({ id, size = 16 }: { id: DomainId; size?: number }) {
   switch (id) {
@@ -287,23 +59,6 @@ function DomainIcon({ id, size = 16 }: { id: DomainId; size?: number }) {
   }
 }
 
-function shortDomainName(id: DomainId) {
-  switch (id) {
-    case 'ecommerce':
-      return '쇼핑몰';
-    case 'payment':
-      return '결제·송금';
-    case 'minigame':
-      return '웹 게임';
-    case 'toss-scale':
-      return '토스급';
-    case 'chat-sns':
-      return '채팅·SNS';
-    case 'booking':
-      return '티켓팅·예약';
-  }
-}
-
 export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps) {
   const [domains, setDomains] = useState<DomainSummary[]>([]);
   const [selectedDomainId, setSelectedDomainId] = useState<DomainId>('ecommerce');
@@ -314,8 +69,6 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
   const [currentStep, setCurrentStep] = useState<GuideStep>(1);
   const [visitedSteps, setVisitedSteps] = useState<Set<GuideStep>>(() => new Set([1]));
   const [viewMode, setViewMode] = useState<ViewMode>('guided');
-  const [step6SubTab, setStep6SubTab] = useState<'stack-scale' | 'devops' | 'quiz'>('stack-scale');
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [copiedSqlId, setCopiedSqlId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -416,7 +169,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
       setCopiedSqlId(id);
       window.setTimeout(() => setCopiedSqlId((prev) => (prev === id ? null : prev)), 1800);
     } catch {
-      // Clipboard unavailable
+      // Clipboard unavailable in non-HTTPS contexts
     }
   };
 
@@ -426,7 +179,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
     evaluation?.nodes[0] ??
     null;
 
-  const currentStepMeta = GUIDE_STEPS[currentStep - 1]!;
+  const currentStepMeta = GUIDE_STEPS[currentStep - 1] ?? GUIDE_STEPS[0]!;
   const showStep = (step: GuideStep) => viewMode === 'all' || currentStep === step;
 
   const renderStepFooter = (step: GuideStep) => {
@@ -437,11 +190,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
     return (
       <div className="bp-step-footer">
         {prevMeta ? (
-          <button
-            type="button"
-            className="btn"
-            onClick={() => goToStep(prevMeta.step)}
-          >
+          <button type="button" className="btn" onClick={() => goToStep(prevMeta.step)}>
             <ArrowLeft size={14} /> {prevMeta.step}단계: {prevMeta.shortTitle}
           </button>
         ) : (
@@ -449,11 +198,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
         )}
 
         {nextMeta ? (
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => goToStep(nextMeta.step)}
-          >
+          <button type="button" className="btn primary" onClick={() => goToStep(nextMeta.step)}>
             다음 ({nextMeta.step}/6): {nextMeta.shortTitle} — {nextMeta.question}{' '}
             <ArrowRight size={14} />
           </button>
@@ -473,7 +218,6 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
 
   return (
     <div>
-      {/* Compact Beginner-Friendly Header */}
       <header className="stage-hero" style={{ marginBottom: '16px' }}>
         <span className="stage-eyebrow">
           <Sparkles size={13} /> 처음 보는 분을 위한 6단계 백엔드 설계 가이드
@@ -493,7 +237,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
         </div>
       )}
 
-      {/* Sticky 6-Step Guided Progress Bar + Service Quick Switcher */}
+      {/* 6-Step Guided Progress Bar + Service Quick Switcher */}
       <div className="bp-stepper-shell">
         <div className="bp-stepper-top">
           <div className="bp-service-pills" role="group" aria-label="현재 설계 중인 서비스 선택">
@@ -535,7 +279,6 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
           </div>
         </div>
 
-        {/* 6 Numbered Steps */}
         <ol className="bp-stepper-list" aria-label="백엔드 설계 6단계 순서">
           {GUIDE_STEPS.map((item) => {
             const isCurrent = viewMode === 'guided' && currentStep === item.step;
@@ -575,7 +318,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
         </section>
       ) : (
         <>
-          {/* ================= STEP 1: SERVICE & METAPHOR ================= */}
+          {/* STEP 1 */}
           {showStep(1) && (
             <section id="blueprint-step-1" className="section-card">
               <div className="section-head">
@@ -632,7 +375,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             </section>
           )}
 
-          {/* ================= STEP 2: REQUIREMENTS -> MORPHING ARCHITECTURE ================= */}
+          {/* STEP 2 */}
           {showStep(2) && (
             <section id="blueprint-step-2" className="section-card">
               <div className="section-head">
@@ -790,7 +533,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             </section>
           )}
 
-          {/* ================= STEP 3: ARCHITECTURE STYLE & DESIGN PATTERNS ================= */}
+          {/* STEP 3 */}
           {showStep(3) && (() => {
             const ap = evaluation.engineering.architectureAndPatterns;
             const inspectedId = selectedStyleId ?? ap.recommendedStyleId;
@@ -912,7 +655,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             );
           })()}
 
-          {/* ================= STEP 4: DB ERD & REAL SQL ================= */}
+          {/* STEP 4 */}
           {showStep(4) && (
             <section id="blueprint-step-4" className="section-card">
               <div className="section-head">
@@ -1008,7 +751,7 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             </section>
           )}
 
-          {/* ================= STEP 5: WATCH-OUT TRAPS & MUST-HANDLE DEFENSES ================= */}
+          {/* STEP 5 */}
           {showStep(5) && (
             <section id="blueprint-step-5" className="section-card">
               <div className="section-head">
@@ -1074,311 +817,13 @@ export function BlueprintStudioView({ onSelectStage }: BlueprintStudioViewProps)
             </section>
           )}
 
-          {/* ================= STEP 6: TECH STACK, SCALE-UP/OUT & ZERO-INFRA DEVOPS ================= */}
+          {/* STEP 6 */}
           {showStep(6) && (
-            <section id="blueprint-step-6" className="section-card">
-              <div className="section-head">
-                <div>
-                  <div className="section-step">
-                    STEP 6 / 6 · 기술 스택 선정, 서버 확장(Scale-Up/Out), 맨땅 DevOps 배포
-                  </div>
-                  <h3 className="section-title">
-                    {evaluation.domain.title} — 무슨 기술로 키우고, 운영환경 0에서 어떻게 띄울까요?
-                  </h3>
-                  <p className="section-desc">
-                    마지막 단계입니다! <strong>① 기술 스택 &amp; Scale-Up/Out</strong>과{' '}
-                    <strong>② 맨땅 DevOps 운영 구축</strong>을 번갈아 확인하세요.
-                  </p>
-                </div>
-                <div className="bp-mode-toggle" role="tablist" aria-label="6단계 세부 주제">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={step6SubTab === 'stack-scale'}
-                    className={`bp-mode-btn ${step6SubTab === 'stack-scale' ? 'active' : ''}`}
-                    onClick={() => setStep6SubTab('stack-scale')}
-                  >
-                    <Cpu size={13} /> ① 스택 &amp; Scale
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={step6SubTab === 'devops'}
-                    className={`bp-mode-btn ${step6SubTab === 'devops' ? 'active' : ''}`}
-                    onClick={() => setStep6SubTab('devops')}
-                  >
-                    <Rocket size={13} /> ② 맨땅 DevOps
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={step6SubTab === 'quiz'}
-                    className={`bp-mode-btn ${step6SubTab === 'quiz' ? 'active' : ''}`}
-                    onClick={() => setStep6SubTab('quiz')}
-                  >
-                    <Brain size={13} /> ③ 30초 실전 퀴즈
-                  </button>
-                </div>
-              </div>
-
-              {(viewMode === 'all' || step6SubTab === 'stack-scale') && (
-                <div style={{ marginBottom: viewMode === 'all' ? '28px' : '0' }}>
-                  <h4 className="bp-subhead">
-                    <Cpu size={15} /> 기술 스택 선정 기준 (&ldquo;유행이 아니라 데이터·팀·트래픽 성격으로 고른다&rdquo;)
-                  </h4>
-                  <div className="bp-stack-grid">
-                    {evaluation.engineering.techStack.map((item) => (
-                      <div key={item.category} className="bp-stack-card">
-                        <div className="bp-stack-cat">{item.category}</div>
-                        <div className="bp-stack-rec">{item.recommended}</div>
-                        <div className="bp-stack-alt">대안: {item.alternatives}</div>
-                        <p className="bp-stack-why">
-                          <strong>선정 기준:</strong> {item.selectionCriteria}
-                        </p>
-                        <div className="bp-scale-box warn">
-                          <strong>🚫 피해야 할 실수</strong>
-                          <p>{item.avoidMistake}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
-                    <TrendingUp size={15} /> Scale-Up (수직 확장) vs Scale-Out (수평 확장) 판단 모델
-                  </h4>
-                  <ScaleUpOutModelSvg domainTitle={evaluation.domain.title} />
-
-                  <div className="bp-scale-compare-grid">
-                    <div className="bp-info-card blue">
-                      <strong>⬆️ Scale-Up (사양 올리기) — 언제 쓰나?</strong>
-                      <p>{evaluation.engineering.scalingPlaybook.scaleUpSummary}</p>
-                    </div>
-                    <div className="bp-info-card green">
-                      <strong>➡️ Scale-Out (서버 늘리기) — 언제 쓰나?</strong>
-                      <p>{evaluation.engineering.scalingPlaybook.scaleOutSummary}</p>
-                    </div>
-                  </div>
-
-                  <div className="bp-metaphor-box" style={{ marginTop: '12px' }}>
-                    <strong>🎯 {evaluation.domain.title} DB·서버 확장 순서:</strong>{' '}
-                    {evaluation.engineering.scalingPlaybook.domainScaleStrategy}
-                    <ol className="bp-order-list">
-                      {evaluation.engineering.scalingPlaybook.dbScalingOrder.map((step) => (
-                        <li key={step}>{step}</li>
-                      ))}
-                    </ol>
-                  </div>
-
-                  <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
-                    <Activity size={15} /> 병목 증상별 처방전
-                  </h4>
-                  <div className="bp-recipe-list">
-                    {evaluation.engineering.scalingPlaybook.bottleneckRecipes.map((rec) => (
-                      <div key={rec.symptom} className="bp-recipe-card">
-                        <div className="bp-recipe-top">
-                          <strong>🚨 증상: {rec.symptom}</strong>
-                          <span className="bp-added-chip">{rec.strategy}</span>
-                        </div>
-                        <p className="bp-recipe-wrong">
-                          <strong>❌ 초보자 오답:</strong> {rec.wrongReaction}
-                        </p>
-                        <p className="bp-recipe-right">
-                          <strong>✅ 시니어 처방:</strong> {rec.rightPrescription}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <h4 className="bp-subhead" style={{ marginTop: '22px' }}>
-                    <Layers size={15} /> 트래픽 성장 단계별 3-Phase 진화 로드맵
-                  </h4>
-                  <div className="bp-scale-grid">
-                    {evaluation.domain.scalePhases.map((phase) => (
-                      <div key={phase.phase} className="bp-scale-card">
-                        <div className="bp-scale-top">
-                          <span className="bp-scale-phase">
-                            <Layers size={13} /> {phase.phase}
-                          </span>
-                          <span className="bp-scale-traffic">{phase.trafficLabel}</span>
-                        </div>
-                        <div className="bp-scale-arch">{phase.architectureSummary}</div>
-                        <div className="bp-scale-box ok">
-                          <strong>✅ 지금 반드시 할 것</strong>
-                          <p>{phase.doNow}</p>
-                        </div>
-                        <div className="bp-scale-box warn">
-                          <strong>🚫 오버엔지니어링 주의</strong>
-                          <p>{phase.doNotOverEngineer}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {(viewMode === 'all' || step6SubTab === 'devops') && (
-                <div>
-                  <h4 className="bp-subhead">
-                    <Rocket size={15} /> 운영 환경이 아예 없는 맨땅(Zero-Infra)에서 프로덕션 구축하기
-                  </h4>
-                  <div className="bp-metaphor-box" style={{ marginBottom: '16px' }}>
-                    <p className="bp-metaphor-text" style={{ marginBottom: 0 }}>
-                      {evaluation.engineering.devopsPlaybook.zeroInfraHeadline}
-                    </p>
-                  </div>
-
-                  <div className="bp-scale-grid" style={{ marginBottom: '18px' }}>
-                    {evaluation.engineering.devopsPlaybook.zeroInfraSteps.map((step) => (
-                      <div key={step.level} className="bp-scale-card">
-                        <span className="bp-scale-phase">
-                          <Server size={13} /> {step.level}
-                        </span>
-                        <div className="bp-scale-arch">{step.title}</div>
-                        <div
-                          className="bp-stack-alt"
-                          style={{ fontFamily: 'var(--mono)', fontSize: '11.5px' }}
-                        >
-                          {step.stack}
-                        </div>
-                        <p className="bp-schema-note" style={{ margin: 0 }}>
-                          {step.why}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <DevopsPipelineSvg
-                    stages={evaluation.engineering.devopsPlaybook.cicdPipeline}
-                    domainTitle={evaluation.domain.title}
-                  />
-
-                  <div className="bp-ops-rules-grid">
-                    <div className="bp-info-card blue">
-                      <strong>🔐 환경 분리 &amp; 비밀키 관리 (Local / Staging / Prod)</strong>
-                      <p>{evaluation.engineering.devopsPlaybook.environmentStrategy}</p>
-                    </div>
-                    <div className="bp-info-card green">
-                      <strong>🔄 무중단 DB 마이그레이션 규칙 (Zero-Downtime DDL)</strong>
-                      <p>{evaluation.engineering.devopsPlaybook.zeroDowntimeDbRule}</p>
-                    </div>
-                    <div className="bp-info-card purple">
-                      <strong>💾 백업 &amp; 복구 · 롤백 전략 (DR / PITR)</strong>
-                      <p>{evaluation.engineering.devopsPlaybook.backupAndRollback}</p>
-                    </div>
-                    <div className="bp-info-card amber">
-                      <strong>⭐ {evaluation.domain.title} 특수 DevOps 절대 원칙</strong>
-                      <p>{evaluation.engineering.devopsPlaybook.domainSpecialRule}</p>
-                    </div>
-                  </div>
-
-                  <h4 className="bp-subhead" style={{ marginTop: '20px' }}>
-                    <Activity size={15} /> 운영 중 반드시 걸어둬야 할 모니터링 &amp; 알람 3대 지표
-                  </h4>
-                  <div className="bp-scale-grid">
-                    {evaluation.engineering.devopsPlaybook.monitoringMetrics.map((m) => (
-                      <div key={m.metric} className="bp-scale-card">
-                        <div className="bp-domain-title" style={{ fontSize: '13.5px' }}>
-                          {m.metric}
-                        </div>
-                        <span className="bp-severity-badge" style={{ width: 'fit-content' }}>
-                          경보 기준: {m.threshold}
-                        </span>
-                        <p className="bp-schema-note" style={{ margin: 0 }}>
-                          {m.whyItMatters}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {(viewMode === 'all' || step6SubTab === 'quiz') && (() => {
-                const quizList = evaluation.engineering.quiz;
-                const answeredCount = quizList.filter((q) => quizAnswers[q.id] !== undefined).length;
-                const correctCount = quizList.filter(
-                  (q) => quizAnswers[q.id] === q.correctIndex,
-                ).length;
-
-                return (
-                  <div style={{ marginTop: viewMode === 'all' ? '26px' : '0' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '10px',
-                        flexWrap: 'wrap',
-                        marginBottom: '12px',
-                      }}
-                    >
-                      <h4 className="bp-subhead" style={{ margin: 0 }}>
-                        <Brain size={15} /> 내가 아키텍트라면? — {evaluation.domain.title} 30초 실전 의사결정 퀴즈
-                      </h4>
-                      <span className="pill live">
-                        진행 {answeredCount}/{quizList.length} · 정답 {correctCount}/{quizList.length}
-                      </span>
-                    </div>
-
-                    <div className="bp-quiz-list">
-                      {quizList.map((q, qIdx) => {
-                        const chosen = quizAnswers[q.id];
-                        const isAnswered = chosen !== undefined;
-                        const isRight = chosen === q.correctIndex;
-
-                        return (
-                          <div key={q.id} className="bp-quiz-card">
-                            <div className="bp-quiz-q">
-                              <span className="bp-now-badge" style={{ marginRight: '8px' }}>
-                                Q{qIdx + 1}
-                              </span>
-                              {q.scenario}
-                            </div>
-
-                            <div className="bp-quiz-options">
-                              {q.options.map((opt, oIdx) => {
-                                const selected = chosen === oIdx;
-                                let stateClass = '';
-                                if (isAnswered) {
-                                  if (oIdx === q.correctIndex) stateClass = 'correct';
-                                  else if (selected) stateClass = 'wrong';
-                                }
-
-                                return (
-                                  <button
-                                    key={opt}
-                                    type="button"
-                                    className={`bp-quiz-opt ${selected ? 'selected' : ''} ${stateClass}`}
-                                    onClick={() =>
-                                      setQuizAnswers((prev) => ({ ...prev, [q.id]: oIdx }))
-                                    }
-                                  >
-                                    <span className="bp-quiz-opt-num">{oIdx + 1}</span>
-                                    <span>{opt}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            {isAnswered && (
-                              <div className={`bp-quiz-feedback ${isRight ? 'ok' : 'warn'}`}>
-                                <strong>
-                                  {isRight
-                                    ? '✅ 정답입니다! 시니어 설계 감각을 정확히 잡으셨어요.'
-                                    : '💡 아깝습니다! 실무에선 아래 이유로 정답을 선택합니다.'}
-                                </strong>
-                                <p>{q.explanation}</p>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {renderStepFooter(6)}
-            </section>
+            <BlueprintStep6Panel
+              evaluation={evaluation}
+              viewMode={viewMode}
+              footer={renderStepFooter(6)}
+            />
           )}
         </>
       )}

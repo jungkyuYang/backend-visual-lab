@@ -170,14 +170,10 @@ export function Stage2View() {
   const [raceResult, setRaceResult] = useState<RaceExperimentResult | null>(null);
 
   useEffect(() => {
-    if (!auth) {
-      setRemainingMs(0);
-      return;
-    }
+    if (!auth) return;
     const tick = () => {
       setRemainingMs(Math.max(0, auth.expiresAtMs - Date.now()));
     };
-    tick();
     const timer = window.setInterval(tick, 100);
     return () => window.clearInterval(timer);
   }, [auth]);

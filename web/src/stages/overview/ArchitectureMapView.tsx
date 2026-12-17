@@ -201,16 +201,13 @@ export function ArchitectureMapView({ onSelectStage }: ArchitectureMapViewProps)
   const maxStepIdx = stopIdx >= 0 ? stopIdx : FLOW_NODES.length - 1;
 
   useEffect(() => {
-    if (!isPlaying) return;
-    if (activeIndex >= maxStepIdx) {
-      setIsPlaying(false);
-      return;
-    }
+    if (!isPlaying || activeIndex >= maxStepIdx) return;
     const timer = setTimeout(() => {
       setActiveIndex((prev) => {
         const next = prev + 1;
         const nextNode = FLOW_NODES[next];
         if (nextNode) setSelectedNodeId(nextNode.id);
+        if (next >= maxStepIdx) setIsPlaying(false);
         return next;
       });
     }, 340);

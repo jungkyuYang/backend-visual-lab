@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BookOpen,
   CreditCard,
@@ -141,23 +141,27 @@ export function Stage5View() {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const loadPayments = useCallback(async () => {
-    try {
-      const res = await fetch('/api/stage5/payments');
-      const obj = asRecord(await res.json());
-      setPayments(parsePayments(obj.payments));
-      setTotalCharged(typeof obj.totalCharged === 'number' ? obj.totalCharged : 0);
-      setServerError(null);
-    } catch {
-      setServerError(
-        '백엔드 서버(http://localhost:4000)에 연결할 수 없습니다. npm run dev 실행 상태를 확인해주세요.',
-      );
-    }
-  }, []);
-
   useEffect(() => {
-    void loadPayments();
-  }, [loadPayments]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/stage5/payments');
+        const obj = asRecord(await res.json());
+        if (cancelled) return;
+        setPayments(parsePayments(obj.payments));
+        setTotalCharged(typeof obj.totalCharged === 'number' ? obj.totalCharged : 0);
+        setServerError(null);
+      } catch {
+        if (cancelled) return;
+        setServerError(
+          '백엔드 서버(http://localhost:4000)에 연결할 수 없습니다. npm run dev 실행 상태를 확인해주세요.',
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleReset = async () => {
     setBusy(true);
